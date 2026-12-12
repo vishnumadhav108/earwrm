@@ -10,6 +10,8 @@ Update this file in the same PR as any code change that relies on it.
 ## MusicBrainz (catalog: artists, albums, songs, tracklists)
 - **Verified:** core data is CC0, "effectively placing the data into the Public Domain". Supplementary data is CC BY-NC-SA 3.0. [data license](https://musicbrainz.org/doc/About/Data_License)
 - **Verified:** the rate limit is about 1 request per second per IP on average, plus User-Agent checks and a global cap. Going over it gets every request rejected with 503 until you slow down. A User-Agent like `App/version ( contact )` is required. [rate limiting](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting)
+- **Verified (read 2026-11-16, re-read 2026-12-11):** non-commercial API use is free with an identifying User-Agent. Confirm commercial arrangements before monetization. [MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API)
+- **Verified (read 2026-11-16, re-read 2026-12-11):** the rate limit is measured **per source IP address**, currently about 1 request per second on average, with a User-Agent that carries a contact URL or email (`Application name/<version> ( contact )`). Over the limit, all requests from that IP get 503 until the rate drops. The audit summarised this as "one call per second per client"; the page says per IP. earwrm's limiter in `src/lib/rateLimit.ts` is per server instance, so see the README note about concurrent lambdas. [rate limiting](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting)
 - **Verified:** MetaBrainz asks pre-revenue startups that expect revenue to sign up for a commercial account. Bronze, starting at $100/month, is for "small to mid-size start-ups with public products". The page refers to datasets and the live data feed. It doesn't say whether the hosted API needs one. [account types](https://metabrainz.org/supporters/account-type)
 - **What this means:** while earwrm is a free personal project, use the hosted API through the shared limiter (D9). Before earwrm makes any money, get a MetaBrainz commercial account, or run a mirror from their database dumps (see ROADMAP).
 - **Verified:** there's a release-group → URL **Review** relationship: "Indicates a page that reviews the release (group) in question, whether it be in text, audio or video form." [relationship](https://musicbrainz.org/relationship/c3ac9c3b-f546-4d15-873f-b294d2c1b708)
@@ -18,7 +20,13 @@ Update this file in the same PR as any code change that relies on it.
 - **Contact MetaBrainz during handoff 01**, not "before monetization", about the hosted API account type and a commercial license for tags and genres. A mirror is a capacity decision, made later based on measured numbers.
 
 ## Cover Art Archive (covers)
-Already in use. No changes.
+Already in use. earwrm links covers from `coverartarchive.org` (`src/lib/cover.ts`); it doesn't copy or store them.
+- **Verified (read 2026-11-16, re-read 2026-12-11):** the archive makes artwork publicly accessible and asks users to respect creators’ rights. Access does not establish reuse permission. [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive)
+- **What this means:** linking is the current implementation. Review the terms for every use. Any reuse of covers in generated images (handoffs 06b and 10, for example share cards) and any commercial use needs its own review first.
+
+## Wikimedia APIs (rate limits)
+- **Verified (read 2026-11-16, re-read 2026-12-11):** limits are per minute and enforced per user. **200 requests a minute** for unauthenticated bot requests with a compliant User-Agent header (and for browser requests), and **10 a minute** for "Unidentified" requests, those "with no identifying characteristics other than IP address". Over the limit the gateway answers 429. The page says the limits "are new in 2026 and are subject to experimentation and change". [Wikimedia APIs: Rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)
+- **What this means:** earwrm's Wikidata and Wikipedia calls must always send the same descriptive User-Agent as the MusicBrainz ones. Re-check this page before relying on a number, since the page itself warns it may change.
 
 ## Wikidata / Wikipedia (blurbs and critic scores)
 - **Verified:** structured data on Wikidata is CC0. [licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)
@@ -39,6 +47,7 @@ Already in use. No changes.
 - **Unverified:** how many albums have Wikidata P136 (genre) set. Measure it before relying on it as a CC0 genre source.
 
 ## Supabase (platform facts that affect the plan)
+- **Verified (read 2026-11-16, re-read 2026-12-11):** "Supabase pauses Free Plan projects that show low activity over a 7-day period". The page says "You can restore a paused project for up to 1 year after it was paused", from the dashboard. A paid plan can't be paused. [project pausing](https://supabase.com/docs/guides/platform/free-project-pausing). Difference noted: an older Supabase knowledge-base article is titled "Restore a project after 90 days of pause"; the current guide says 1 year, so the 1-year figure is used here.
 - **Verified:** "Database backups do not include objects you store via the Storage API." [backups](https://supabase.com/docs/guides/platform/backups)
 - **Verified:** wrapping `auth.uid()` as `(select auth.uid())` lets Postgres cache the result once per statement. This works only when the result doesn't depend on row data. [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - **Verified:** branching creates isolated per-PR environments with no production data by default. It's billed by usage (Micro compute from $0.01344/hour). [branching](https://supabase.com/docs/guides/deployment/branching)

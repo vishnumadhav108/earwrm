@@ -21,6 +21,20 @@ What to do when something breaks in production.
 
 **Before removing or changing `keep_alive`:** find and update the caller first (see above). Changes go through a new migration, never a dashboard edit.
 
+## Production migration state
+
+Which files in `supabase/migrations/` the production database (`earwrm`) has applied. Production is migrated by hand (`docs/STAGING.md`), so nothing else records this. **As of 2026-11-16.**
+
+| Migration file | In production | How that is known |
+|---|---|---|
+| `20260831000000_baseline.sql` | **Applied, by `migration repair`.** The file was never run on production: its tables were created by hand from `supabase/legacy/`, and the version was then marked applied with `supabase migration repair 20260831000000 --status applied` (see the header of the file). | Read-only migration list from the Supabase connector, 2026-11-16 (audit § 8) |
+| `20261005000453_keep_alive.sql` | **Applied.** Created on production on 2026-10-05; the remote history records it under the name `add_keep_alive_function`, the version is the same. | The same list, 2026-11-16 |
+| `20261106211527_feature_flags.sql` | **Not applied.** Approved to go out with the next production push (audit Q-08, "Yes"). Until then the `feature_flags` table doesn't exist on production. | The same list, 2026-11-16 |
+
+**Rule:** update this table in the same PR-description step that records a production apply. Add a row for each new migration file when it merges, with state "Not applied". When you apply one, change its row to "Applied" with the date and how you checked it (for example `migration list` output), and move "As of" to that date.
+
+**To check production's history yourself** (read-only): Supabase dashboard → the `earwrm` project → Database → Migrations, or `migration list` through `scripts/db/target.mjs` in `production-read` mode (it needs an explicit `--remote=<production ref>` and `--password`; the header of the script explains why). Compare the result with `git ls-files supabase/migrations`.
+
 ## Staging recovery
 The `staging-migrate` workflow stops instead of guessing whenever staging and its tags don't line up. While it's stopped, `staging-applied` may be absent, so every new preview build falls back to demo mode. That's safe, just less useful. The commands below assume:
 - you're in the repo;
