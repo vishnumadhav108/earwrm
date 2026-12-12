@@ -139,3 +139,21 @@ export function classifyCliError(text) {
   }
   return "unknown";
 }
+
+/** Only the CLI needs the staging credential. The App token stays in the parent. */
+export function stagingCliEnv(env) {
+  const keys = [
+    "PATH",
+    "HOME",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "SystemRoot",
+    "CI",
+    "SUPABASE_ACCESS_TOKEN",
+    "STAGING_PROJECT_REF",
+    "PRODUCTION_PROJECT_REF",
+  ];
+  return Object.fromEntries(keys.filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
+}

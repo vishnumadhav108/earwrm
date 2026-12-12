@@ -30,12 +30,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -61,13 +61,6 @@ jobs:
             exit 1
           fi
 
-      - name: Mint a GitHub App token (tag writes)
-        id: app-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.STAGING_APP_ID }}
-          private-key: ${{ secrets.STAGING_APP_PRIVATE_KEY }}
-
       - name: Install (npm ci)
         run: npm ci
 
@@ -78,6 +71,16 @@ jobs:
           npx supabase start -x studio,imgproxy,edge-runtime,vector
           npm run db:reset
           node scripts/db/target.mjs local -- db query -f scripts/db/snapshot.sql -o json --agent=no > "$RUNNER_TEMP/local-snapshot.json"
+
+      - name: Mint a GitHub App token (tag writes)
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          app-id: ${{ secrets.STAGING_APP_ID }}
+          private-key: ${{ secrets.STAGING_APP_PRIVATE_KEY }}
 
       - name: Migrate staging and publish tags
         env:

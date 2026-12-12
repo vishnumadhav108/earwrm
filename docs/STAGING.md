@@ -87,7 +87,7 @@ Then it runs, in order:
 - **`staging-applied`**: published last, after verification. Preview builds compare against it, and it's deleted before any push.
 
 Each run:
-1. Mints a GitHub App token.
+1. Installs locked dependencies and completes any local bootstrap snapshot. Then it mints a repository-scoped GitHub App token for contents writes. The Supabase CLI receives only its allowlisted environment.
 2. Reads the state: both tags, the project status, and the applied migrations. It reports **auth** problems and **"staging unavailable, possibly paused"** separately.
 3. Checks `staging-last-good` is an ancestor of this commit, and that staging's applied migrations sit between the two. If the database and the tags disagree, it stops (RUNBOOK § Staging recovery).
 4. If the migration files are identical to `staging-last-good`'s and staging matches, it skips the push. Otherwise it deletes `staging-applied` (and confirms it's gone), runs `db push`, and verifies staging has exactly this commit's migrations. A failing migration is reported as a **SQL error** with its version.
