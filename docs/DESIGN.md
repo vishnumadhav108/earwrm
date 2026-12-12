@@ -2,12 +2,7 @@
 
 **Clean and dark.** The album art supplies the color, and the interface stays quiet around it.
 
-It draws on three things:
-1. **The current app.** Everything new has to match what's already built: the near-black surface, the white alpha ramp, the purple accent for stars, small radii, hairline borders and small tracked uppercase labels.
-2. **Vercel's site:** a black canvas, hairline dividers, crisp type, lots of space, monochrome UI with color used sparingly, mono type for metadata.
-3. **Letterboxd:** cover grids, star ratings and histograms, a blurred backdrop at the top of detail pages, dense diary rows, and reviews as the main content.
-
-We borrow the feel, not the brand. No Letterboxd orange, green or blue dots, no Vercel triangle, and nothing that could be confused with either product.
+Build on earwrm’s near-black canvas, white alpha ramp, purple stars, hairline dividers, small radii and tracked uppercase labels. Use clear typography and mono metadata. Give the covers space, use a blurred detail backdrop and keep the diary compact. Put reviews, star ratings and histograms close to the music. Keep the visual identity original.
 
 ## Type
 
@@ -66,7 +61,7 @@ These are the current values, renamed to meaning-based tokens. The 40-step alpha
 | `accent-lt` | #a88bf5 | stars, hearts, icons, links and purple text (7.23:1 on `bg`, 6.53:1 on `surface-raised`). Never lower its opacity for text |
 | `danger` | #e06b6b | destructive actions |
 
-- Dark only for now. Tokens live in CSS variables, so a light theme can be added later without touching components.
+- Dark first. Generate CSS variables from typed platform-neutral tokens shared with native. Keep future theme support.
 - Purple is the only accent. It's used for stars, the primary button, active and selected states, and links. Never use it for big background fills.
 - **Contrast (calculated from these tokens, WCAG 2.1):** every text token passes AA (4.5:1) on `bg`, `surface` and `surface-raised` after the alpha is blended in. Add a unit test that recomputes the ratio for each token on each surface, so a token change can't silently fail AA.
 - **Album headers** over a blurred cover always get a dark scrim (a gradient to `bg`) so title and meta contrast stays predictable whatever the artwork. Test it with a **pure white cover**: the title and meta must still pass AA.
@@ -79,7 +74,13 @@ These are the current values, renamed to meaning-based tokens. The 40-step alpha
 - **Motion:** 150–200 ms ease-out for sheets, fades and press feedback. No bouncing. Respect `prefers-reduced-motion`.
 
 ## Layout
-- **Mobile first**, matching the current app. The bottom tab bar is Home, Diary, center +, Library, Discover.
+- D45: keep Queue prominent, saving and logging fast. Test Home, Discover, +, Queue, Library against D39. Evaluate people tools in Home, notifications and profiles. Hide unfinished destinations. Design an inviting empty state for zero follows.
+- **The website is its own product**, not the phone app stretched wide.
+  - Hover reveals row actions. Right-click, or a "more" button, opens the menu that long-press opens on a phone.
+  - Keyboard shortcuts for search, log and rate, shown in a help sheet.
+  - Home, profile, diary and list pages use the width: more columns, side panels, denser tables.
+  - On a phone browser the website uses the phone tab bar and stays installable as a PWA.
+- **The phone apps** share the tokens, the type roles and the component names with the website. Geist ships inside the app (it's under the SIL OFL). Navigation follows each platform's conventions: back gestures, sheets, system share.
 - **Desktop gets a real layout.** The fixed 402 px phone column goes away.
   - A top nav bar with the wordmark, search and profile, in a content column about 1,120 px max.
   - Album and song pages use two columns: cover and actions on the left, sections on the right.

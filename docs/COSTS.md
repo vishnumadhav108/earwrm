@@ -3,7 +3,7 @@
 > **Bottom line: on Vercel Hobby and Supabase Free, earwrm costs $0 and those services can't bill you.** Every external service gets checked on its own terms before it's added.
 > - Vercel Hobby and Supabase Free don't bill overages. If you hit a limit, things stop or pause instead.
 > - You only pay if **you choose** to upgrade. That's a decision you make at that point, with the rules below.
-> - Optional extras that could cost money later, each your own choice: a production email provider (several have free tiers), a custom domain, and an **Apple Developer Program membership** (a yearly fee, needed to distribute the iPhone app; check the current price when you get there). The iPhone scan spike doesn't need it: a free Xcode Personal Team can install on your own phone, with a rebuild every 7 days (verified). None of these are needed to build the web app.
+> - Spend stays at $0. Domain and mail, app distribution, backup upgrades, legal help and any other fees each need explicit approval. Keep the corresponding gate closed until the cost and terms are resolved.
 
 The goal is no surprise bills, ever, and costs that grow predictably as earwrm grows. Facts below were checked November 2026 and are labeled verified or unverified. Pricing changes often, so re-check the linked pages before every plan change.
 
@@ -19,7 +19,7 @@ The goal is no surprise bills, ever, and costs that grow predictably as earwrm g
 Sources: [Vercel pricing](https://vercel.com/pricing), [Vercel Spend Management](https://vercel.com/docs/spend-management), [Vercel fair use](https://vercel.com/docs/limits/fair-use-guidelines), [Supabase pricing](https://supabase.com/pricing), [Supabase cost control](https://supabase.com/docs/guides/platform/cost-control)
 
 ## 2. Rules (these apply now and keep applying)
-1. **Stay on free plans while earwrm is a personal project.** Hobby and Supabase Free have no overage billing. The worst case is that something stops working, not a bill.
+1. **Stay on free plans while earwrm is non-commercial and within verified limits.** Hobby and Supabase Free have no overage billing. The worst case is that something stops working, not a bill.
 2. **Move Vercel to Pro *before* anything commercial:** ads, payments, sponsorships, or someone getting paid to work on it (Vercel's own definition, verified). Donations are fine on Hobby.
 3. **On Vercel Pro, from day one,** set a spend amount (start at $20 over the included credit), turn on **Pause Production Deployments**, and turn on email and SMS alerts at 50/75/100%.
 4. **On Supabase Pro, never turn off the Spend Cap.** Never enable an excluded add-on (bigger compute, branching, PITR, read replicas, log drains, IPv4) without a written decision in `DECISIONS.md` that states the monthly cost.
@@ -66,3 +66,16 @@ Sources: [Vercel pricing](https://vercel.com/pricing), [Vercel Spend Management]
 2. If it's traffic, turn on Attack Mode or a firewall rule. If it's a job, flip its `feature_flags` kill switch. If it's images, check for any `next/image` usage that isn't marked `unoptimized`.
 3. Fix the cause in a PR that includes a test or a lint rule, so it can't happen again.
 4. Note it in `COST-LOG.md`.
+
+## 6. Cost and commercial gates (D40, D42)
+
+Treat [November estimates and alternatives](plan-review/2026-11-16/AMENDMENTS.md) as historical planning inputs. Before enabling any service verify its current limits, billing and commercial eligibility in EXTERNAL-SOURCES.
+
+| Gate | Verify before proceeding |
+|---|---|
+| D2 and first invite | Mail domain requirement and limits, hosting suitability, Supabase capacity, monitoring quotas, weekly backups and moderator capacity |
+| Native distribution | Local builds first. Confirm Apple enrollment, Expo build limits, Google registration and real-device testing |
+| Public launch | Recovery objectives and backup plan, hosting, compliance and regional representation |
+| Commercial use | MetaBrainz agreement or mirror, genres, artwork, preview playback, scrobble terms, export rights, hosting and privacy review |
+
+Check meters monthly, review at 50% and cap or defer work before paid use. Investigate which advanced utilities can initially be offered free at zero operating cost. No pricing or paid membership decision.

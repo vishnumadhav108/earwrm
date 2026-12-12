@@ -5,7 +5,7 @@
 - 03b: MusicBrainz limiter (task 5)
 - 03c: design system (task 7)
 
-**Goal:** reshape the app so every later feature has an obvious place to go, and lock in the visual system before features pile up. 03a and 03b change **no behavior**. 03c is the only PR that changes how the app looks, and it must follow `docs/DESIGN.md`. The e2e tests from 01 and 02 must pass without any edits. They should select by role or text, never by style.
+**Goal:** reshape the app so every later feature has an obvious place to go, and lock in the visual system before features pile up. Preserve existing flows through 03a/b. Add the approved API, search and launch-state behavior in separate tested changes. 03c is the only PR that changes how the app looks, and it must follow `docs/DESIGN.md`. The e2e tests from 01 and 02 must pass without any edits. They should select by role or text, never by style.
 **Read:** `docs/ARCHITECTURE.md` §3, `docs/DESIGN.md`, and DECISIONS D9, D12, D13 and D18.
 
 ## Why
@@ -19,9 +19,11 @@ Right now the whole app is one page. `AppShell` keeps a stack of overlays in Rea
    - **Merged MBIDs** redirect (MusicBrainz guarantees this, verified). Resolve them through an `mbid_redirects` lookup, then serve a 301 to the canonical URL.
    - **Merge collisions:** if a user has rated both of the merged entities, keep all diary entries from both, re-keyed to the survivor. The current rating goes to the most recently updated one. The merge job is idempotent (safe to run twice) and is tested for this.
    - **Default edition:** the earliest official release by full date. Partial dates sort after full dates in the same year. Ties go to the release with the most complete tracklist, then the lowest release MBID. If there's no official release, use the earliest release of any status. Confirmed imports and entries **store the edition they used**, so a later catalog correction can't change what "7 of 10 tracks" meant.
-   - Every route below follows these rules.
+   - Follow D43. Map stable album IDs to release groups, preserve exact edition and disc/position, and keep placement feedback separate from song ratings. Cover duplicate recordings, single vs LP, deluxe bonus tracks, remaps and temporary outages. Confirm the contract with Vishnu before dependent routes or schema.
+0b. **Client contract second (write `docs/CLIENT-CONTRACT.md` before any routes, D35).** It states, with one example each: how a route handler authenticates (cookie session or `Authorization: Bearer`); the error shape and the 401 rule; cursor pagination; idempotent writes with client-supplied UUIDs; which calls are SQL functions and which are route handlers; how a client reads the safe feature flags; the "only add" rule for backend changes once an app is in a store; the push-subscription table; and that Realtime is optional. Vishnu confirms it before task 1 (decision gate).
+   - Prove a shared cookie/bearer read and idempotent queue retry on web and Expo development builds for both phones. Verify one row after reconnection, no web-only imports and identical errors. Record simulator and device evidence separately. Costs require approval.
 1. **Routes** (App Router, with a route group for the signed-in shell):
-   - `/` → the Log tab (diary). `/lists`, `/queue`, `/library`, `/social` and `/discover` are the tabs.
+   - `/` opens the diary until Home works. Keep existing useful URLs including /queue reachable. Hide unfinished destinations. Evaluate D45 at 03c.
    - `/album/[mbid]` → album page (today's release screen). `/song/[mbid]` and `/artist/[mbid]` get placeholder pages that 06 fills in.
    - `/list/[id]` → list detail
    - `/u/[username]` → profile (the signed-in user's own profile for now; handoff 04 makes it public)
@@ -52,7 +54,7 @@ Right now the whole app is one page. `AppShell` keeps a stack of overlays in Rea
     - OG generation has bounded inputs and is cached
     - Realtime refetches are debounced and jittered on the client
     - **Security headers:** a content security policy (covers from coverartarchive.org and the archive.org hosts it redirects to; the Supabase project URL for connections; no third-party scripts), `X-Content-Type-Options`, `Referrer-Policy` and frame-ancestors, set in `next.config.ts`, with an e2e test that an image from an unlisted host is blocked. (Added 2026-11-16, audit A-010.)
-6. **PWA basics:** manifest, icons, theme color, installable. Leave out offline support for now.
+6. **PWA basics:** manifest, icons, theme color, installable. Leave out offline support for now. The first cohort uses the PWA on their phones, so check the install flow, the standalone display and the safe areas on iPhone Safari and on Android Chrome, and put both screenshots in the PR.
 7. **Design system (03c, following `docs/DESIGN.md`):**
    - **Fonts:** replace Archivo with the `geist` package: `geist/font/serif/regular` for display, plus `geist/font/sans` and `geist/font/mono`. Expose them as CSS variables. Check the current package exports first (v1.9.1 was checked). This also removes the build's dependency on Google Fonts.
    - **Tokens:** move the colors, type scale, radii, spacing and motion from DESIGN into CSS variables, plus a typed `theme.ts`. Merge the 40-step alpha ramp into the semantic tokens, and map every old use to its closest token. Add an ESLint rule (or a lint script) that flags raw hex or rgba colors and raw font sizes in components.
@@ -62,7 +64,16 @@ Right now the whole app is one page. `AppShell` keeps a stack of overlays in Rea
    - Add a **`/design` page**, a dev-only route that isn't linked anywhere, showing every token and primitive. Use it for visual review in the PR.
    - **Screenshots** at 390 px and 1440 px of Diary, album page, list page, profile and settings, before and after. Accessibility must stay at 95 or above.
 
+## Shared contract and search additions (D35, D42–45)
+
+- The data core (query and mutation functions, schemas, and everything in `src/lib`) imports nothing from `next/*`, `react-dom`, the DOM or cookies. The React hooks are a thin layer on top. An ESLint rule enforces the boundary, so the core can become a shared package when the phone app starts.
+- Every route handler gets the user through one helper that accepts the cookie session or an `Authorization: Bearer` access token. Under `/api/*`, a missing or invalid session answers 401 as JSON; the proxy never redirects an API path to `/login`. A unit test covers both ways of signing a request. A safe subset of `feature_flags` is readable by any client through one function.
+- Search responses are cached in Postgres by normalized query, with an expiry. Matches already in the local catalog are returned at once while the upstream call waits its turn. An empty result shows a "Can't find it?" state that says the catalog comes from MusicBrainz and how a missing release gets added. Record two more metrics: the share of searches with no result, and the share of upstream calls answered 503.
+- The typed `theme.ts` is the single source. The CSS variables are generated from it, and it imports nothing web-only, so the phone apps can read it.
+- Separate unavailable provider, empty catalog result and cache miss. Test artist/title ambiguity, a verified pasted album link, search fallback, merge recovery, and queue from results. Preview rights only block playback.
+
 ## Acceptance criteria
+- A route handler test passes with a cookie session and with a bearer token, and an unauthenticated API call gets 401 JSON, not a redirect.
 - Every e2e test from 01 and 02 passes unchanged.
 - New e2e tests:
   - deep link to `/album/<mbid>` and `/list/<id>` loads the right screen

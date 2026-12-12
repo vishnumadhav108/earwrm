@@ -2,6 +2,37 @@
 
 These are short decision records. To change one, add a new entry that supersedes it. Never edit the history.
 
+## Status index
+
+Added 2026-11-16 (plan review, Q21). This index is the only part of this file that gets edited. Update it in the PR that adds an entry.
+
+| Entry | Status |
+|---|---|
+| D1–D8 | D4 and D5 extended by D43. Others accepted |
+| D9 | Accepted, as revised by D21 |
+| D10–D12 | Accepted |
+| D13 | Accepted, clarified by D35 |
+| D14, D15 | Accepted |
+| D16 | Accepted. Its first rule is revised by D37 |
+| D17–D20 | Accepted, D20 extended by D43 |
+| D21 | Accepted. Its session and raw-row bullets are revised by D37 |
+| D22 | Accepted. One sentence replaced by D27 |
+| D23 | Historical. Superseded by D25, D26 and D27, except its explanation row |
+| D24 | Accepted |
+| D25 | Settings and notice superseded by D44. Admin exclusion retained |
+| D26 | Superseded by D27 |
+| D27 | D44 replaces conflicting training, centering, notice and withdrawal rules |
+| D28 | Accepted. Its platform ranking is superseded by D34. Its badge list, labels, data hooks and implementation rules stand |
+| D29, D30 | Accepted |
+| D31 | Accepted, refined by D41 |
+| D32 | Accepted |
+| D33–D41 | November record. Apply D42–46 for December changes |
+| D42–D46 | Current. D42 replaces timing and spending in D38/40. D43 revises D4/20, D44 overrides D25/27 training and notice, D45 revises D39, D46 updates D34/37 scheduling. |
+
+**Implementation notes that sit inside decisions:** D20's pointers to handoff 05 and `IDENTITIES.md`; D21's queue metrics; D27 § 10–12; D28 "Implementation rules"; D29's detection job.
+
+**Owner choices recorded outside this file:** the 3.5★ floor (RECOMMENDATIONS § 5); "Early on earwrm" counts logs at any visibility for private eligibility only (handoff 13). Public counts follow D19.
+
 **D1. earwrm is a music diary. Everything in it is logged by the user.**
 No automatic listening tracking in this plan. Earlier research showed Spotify's policy against building stats from its data, its 5-user cap, Last.fm's non-commercial terms and Apple Music's missing live data. Together those made tracking a liability, not a feature. Tracking can come back later as an opt-in add-on (ROADMAP) without a rewrite (D6).
 
@@ -28,7 +59,7 @@ Diary entries have a `source` column (default `manual`). Nothing else gets built
 Critic scores (Wikidata), review links (MusicBrainz), tracklists, blurbs and import matching are done by Supabase Edge Function jobs. Supabase Cron kicks them off and Supabase Queues feeds them work. Results are cached in tables with `fetched_at`, and a page shows whatever is cached at that moment.
 
 **D8. Link out to critics, don't copy them.**
-Show the score, publication name and a link to the review. Never show review text or Metacritic-style aggregates, and never scrape critic sites. Sources are in EXTERNAL-SOURCES.md.
+Show the score, publication name and a link to the review. Never show review text or combined scores across publications, and never scrape critic sites. Sources are in EXTERNAL-SOURCES.md.
 
 **D9. One MusicBrainz limiter with priority lanes.**
 It's shared across all serverless instances. Interactive requests (search, opening a page) always go ahead of background enrichment.
@@ -65,7 +96,7 @@ Users can upload their own data export (Spotify Extended Streaming History, Appl
 YouTube's default quota (100 searches a day) and its storage rules make videos a lot of work for a section that isn't a priority now. The research is in ROADMAP.
 
 **D18. Design system: clean and dark, Geist type.**
-The rules live in DESIGN.md. Geist Serif is display-only: it ships in one weight, and Vercel describes it as a face for large sizes. Geist Sans handles UI and body text, and Geist Mono handles data. The look draws on the current app, Vercel and Letterboxd without copying either brand. Components use only design tokens.
+The rules live in DESIGN.md. Geist Serif is display-only: it ships in one weight, and Vercel describes it as a face for large sizes. Geist Sans handles UI and body text, and Geist Mono handles data. Extend earwrm’s own visual language and keep branding original. Components use only design tokens.
 
 **D19. Public aggregates count only *effectively public* current ratings.**
 "Effectively public" means the rating is public **and** the account isn't private. Each user contributes one vote per album or song: their current rating, and only when it's effectively public. Sparse averages on small albums are accepted. Thresholds like "include private ratings once 10 exist" are rejected, because comparing a page before and after one person's change still reveals their rating. Private and followers-only ratings never affect averages, histograms, counts, "hottest takes" or popularity charts. (What can train recommendation models is set by D27.) Otherwise someone could work out a hidden rating by comparing a page before and after. Every page or image that can show a review or rating gets a leak test.
@@ -201,3 +232,105 @@ New accounts get a neutral default. Before a profile can be public, its owner pi
 **D32. The prototype's "Private diary" setting carries into the privacy model.** *(2026-11-16. Audit Q-05, finding A-006.)*
 A profile with `settings.privateDiary = true` starts with `privacy.diary = 'private'`.
 
+
+**D33. Two first-class clients, one backend.** *(2026-11-16. Vishnu's goal; plan review Q1.)*
+earwrm is built to last, to the highest quality Vishnu can reach, for people who want to use it and keep coming back. It has two first-class clients on one backend:
+- phone apps for iPhone and Android. They are the main experience, and iPhone comes first.
+- a website designed for desktop and mobile browsers as its own product, not the phone app in web form.
+
+It works equally well for Apple Music users, Spotify users and anyone who listens elsewhere, and depends on no single streaming service. It costs $0 until Vishnu chooses to upgrade, and going commercial later stays possible. Where an older entry or doc says "personal project", "personal-use" or "Apple-first", this entry wins.
+
+**D34. Badges are service-neutral.** *(2026-11-16. Supersedes D28's platform ranking. Plan review Q8, Q9.)*
+- These parts of D28 no longer apply: the words "Apple-first" in its title; "The iPhone app is the main platform, and on-device Apple Music scanning is its headline feature"; and "Spotify users get an optional Last.fm prompt during onboarding".
+- Evidence sources are ranked by strength, not by service:
+  1. the log's server timestamp
+  2. on-device play data in a phone app, where the platform offers it and a spike has shown it works
+  3. scrobbles from a scrobble service the user connects
+  4. the user-supplied history import
+- The scrobble bridge supports two providers, Last.fm and ListenBrainz. It is offered to every user, whatever they listen on. Each provider sits behind its own feature flag and is on only while its terms allow earwrm's use.
+- Badges from log timing (13a) ship regardless. Badges from the import (13b), the scrobble bridge (13c) and any on-device scan are built only when two things are known: the people using 13a care about badges, and, for the scan, the spike passed. Vishnu decides then.
+- The phone apps' headline is fast logging and the people you follow, not scanning.
+- Everything else in D28 stands: the badge list, the honest labels, the data hooks (they are still built in 05, 06 and 07, because they can't be added later) and the implementation rules.
+
+**D35. The client contract.** *(2026-11-16. Clarifies D13. Plan review Q4.)*
+iPhone, Android and the website use the backend the same way. The rules live in `docs/CLIENT-CONTRACT.md`, written in handoff 03 before any route. In short:
+1. Route handlers accept a cookie session or an `Authorization: Bearer` access token. API paths answer 401 as JSON. They never redirect.
+2. Every business rule lives in a SQL function. Each screen's read is one SQL function that any client can call, and the website's server components call the same one.
+3. The data core (typed queries and mutations, schemas, `src/lib`) imports nothing from Next.js, the DOM or cookies, so it can become a shared package when the apps start.
+4. Writes are idempotent. The client supplies the row's UUID, and a repeated write changes nothing.
+5. Once an app is in a store, backend changes only add. Removing something waits until a minimum-version flag has moved old app versions on.
+6. A safe subset of the feature flags is readable by every client, so kill switches reach the apps.
+7. Push subscriptions for every channel (web push, iPhone, Android) live in one table.
+8. Realtime is an enhancement. Every screen works by fetching alone.
+9. Account deletion, data export, reporting and blocking are plain API calls every client can make.
+10. Design tokens come from one typed, platform-neutral file.
+
+**D36. Sign-ups are limited by region and age at first.** *(2026-11-16. Applies D27 § 8. Plan review Q11, Q12.)*
+- Until the public-launch gate, sign-up is refused for people connecting from the EEA, the UK and Switzerland. The Terms say earwrm isn't offered there yet. Public pages stay readable.
+- The minimum age is 13, asked with a neutral age screen: one that doesn't hint at the answer that passes.
+- Both rules are reviewed together before those regions open. Opening needs representatives where the law requires them, a written assessment of the legal basis for D27's use of private activity, and Vishnu's decision on whether those users get a self-serve objection control (which would change D25). This is not legal advice.
+
+**D37. The import uploads candidate sessions, not play rows.** *(2026-11-16. Revises the first rule of D16 and the session and raw-row bullets of D21. Plan review Q10. To be confirmed at the import-contract gate.)*
+- Parsing **and session grouping** run on the user's device. Only candidate album sessions are uploaded: for each one, the artist and album names, the session window, and for each distinct track its name, service track ID and play-end time. Plays that belong to no candidate session never leave the device.
+- The server matches names to MusicBrainz, applies the edition and threshold rules, and writes proposals. The rest of D21 stands: proposals carry evidence and the user confirms them; ambiguous matches stay unresolved; only system-verified matches enter the shared cache; undo keeps entries the user has edited.
+- Uploaded candidates are temporary, as staging rows were: deleted after confirmation, cancellation or 7 days.
+- Before 07 is built, a demand test runs with the first cohort: an "Import your listening history" entry with a "Tell me when it's ready" button. 07 is scheduled from the result.
+- A separate, small ratings import (a CSV of album, rating and date) lets people bring ratings from other diary apps. It follows the same private-by-default and undo rules.
+- If the contract gate finds that grouping on the device can't support D21's rules, this entry is revisited before 07 starts.
+
+**D38. Phone apps: one codebase, in this repository.** *(2026-11-16. Plan review Q2, Q3, Q23.)*
+- Expo / React Native, in this repository, sharing the data core with the website (D35).
+- iPhone and Android are built from the same codebase from the start. Only Android's store release follows iPhone's.
+- App work (M1) starts after handoffs 06 and 09a-1 and runs in parallel with the remaining web handoffs.
+- Sign-in in the apps: email, Sign in with Apple and Google, from M1.
+- The on-device scan spike (S-1) is separate, needs no backend, and can run at any time.
+
+**D39. Navigation, friends and the Home feeds.** *(2026-11-16. Plan review Q7, Q26–Q29.)*
+- **Phone tab bar, left to right:**
+  1. **Home**, with two segments. "Following" is the default until there's enough activity. "For You" is the other.
+  2. **Discover:** shelves, charts, popular lists, recommendations, search entry points.
+  3. **+**: opens the action sheet.
+  4. **Social:** find and add people, follow requests (for private accounts), followers and following, notifications, and an activity feed of likes, queue adds, list adds and follows. Direct messages will live here later.
+  5. **Library**, with segments Diary, Lists, Queue and Stats/Recaps.
+
+  Profile and settings open from the avatar in the top corner.
+- **Website top nav:** Home, Discover, Social, Library, a Log button, search, and the avatar menu. It uses wider layouts and is designed as its own product.
+- **Friends.** Follows stay one-way (D10). When two people follow each other, they are friends. Only friends can message each other. Sections that show people you follow are named "Following", never "Friends".
+- **Home › Following** shows only content from accounts the viewer follows (public accounts, and private accounts that approved the viewer), whatever `can_view` allows.
+- **Home › For You** may show anything the viewer is allowed to see, ranked by relevance: public content from anyone, when both the account and the item are public, plus content from followed accounts that's visible to the viewer, including followers-only items. It never shows anything `can_view` would hide from that viewer, and never anything from a user blocked in either direction. Before handoff 11, "relevance" means popular and recent reviews of albums the viewer has logged or by artists they follow.
+- D19's "effectively public only" rule still governs public aggregates (averages, counts, charts, Discover). It doesn't govern these two personal feeds.
+- Both feeds are built per viewer and checked at read time (D24, D27 § 3 and § 5). They are never served from a shared cache. A leak test proves that a private account's items appear in For You only for its approved followers.
+- **Social activity feed:** an item appears only if the actor's "Activity in others' feeds" setting is on and the viewer may see the underlying object. Queue adds follow the diary setting. A block removes items at once. The details are settled at the privacy gate before handoff 04.
+- **Until 09a-1 ships,** the app opens on Library › Diary, and Home, Discover and Social show "Coming soon".
+- **Direct messages** aren't built now and aren't part of handoff 09. They are a planned handoff after 09 (ROADMAP), with their own privacy, blocking, reporting and moderation rules.
+
+**D40. Paid steps happen at named gates.** *(2026-11-16. Plan review Q13, Q14, Q22.)*
+- **Domain:** bought before the first invite. The name is chosen before handoff 04b, so public URLs, share images and email links are built against it.
+- **Backups:** from the first invite, a weekly scheduled local dump. The database credential is kept in a secure store (for example Windows Credential Manager), never in a script. Supabase Pro is taken at public launch.
+- **Vercel:** ask Vercel during handoff 01 PR D2 whether a free public app fits the Hobby plan. Decide the plan at public launch.
+- **App stores:** the Apple Developer Program and Google Play registration are joined when the app handoffs need them (M1 and M2). Vishnu confirms each at that point.
+- COSTS rule 4 still applies to every add-on.
+
+**D41. A placeholder username is never public.** *(2026-11-16. Refines D31. Plan review Q30.)*
+- Every username chosen from handoff 04b on is 3–20 characters from `[a-z0-9_.]`.
+- Usernames that exist before then (derived from an email address, or AUD-01's fallback) and the neutral default a new account gets (D31) are temporary placeholders. They stay valid only until the owner picks a username.
+- The owner must pick one before the profile can be public, and the pick must satisfy the rule.
+- A placeholder is never shown publicly: not on a profile, a review, a feed, a list, a URL or a share image.
+
+**D42. Delivery and cost gates.** *(2026-12-11. Revises D33, D38, D40 and AM-41–43.)*
+Three first-class clients share one backend. Build the founder's daily web loop first (1A), invite friends after the 1B gates, cover the December baseline in milestone 2 and go beyond it in milestone 3. Native v1 and Android release are tracks, not product milestone numbers. Prove one shared flow on iOS and Android early after the client contract. Retain the shared Expo codebase, iPhone-first distribution and email, Apple and Google sign-in plan. Full app work can overlap web work after the core loop and follows. S-1 remains separate. No spend without specific approval, even at a named gate. If a gate needs paid infrastructure, keep it closed. Never trade away recovery, accessibility, integrity, privacy or moderation for speed.
+
+**D43. Catalog and intentional actions.** *(2026-12-11. Extends D4, D5 and D20.)*
+An album has stable internal identity and a release-group mapping. Preserve the exact edition when known. Track feedback belongs to an edition placement (including disc and position) linked to a recording. A single and LP can have different feedback for the same recording. Independent song feedback stays recording-based. One current vote per user per album. Preserve picks, editions and history across merges. Confirm the identity contract before dependent routes, architecture or schema work. Ratings, likes, queue, rotation and favorites are independent. Only an explicit listen or confirmed import creates a dated entry.
+
+**D44. Recommendation controls and eligibility.** *(2026-12-11. Supersedes D25's no-settings rule and conflicting D26/D27 provisions, especially D27 §§1–2, 6–7, 11–12.)*
+- Give plain-language controls before collection. Separate personal ranking, public display, broadcast and shared training. Visibility never implies consent to use imported history. Never use private notes or messages for shared training.
+- Exclude non-public review text by default. No private-text training path is approved. Private and followers-only numerical inputs and imported activity require affirmative opt-in for shared use, including pre-existing data. An absent choice means excluded. Confirm control granularity, eligible public text and notice before collection. Record no unapproved training events.
+- Filter before normalization, centering, support counts, embeddings and evaluation. Keep D27's applicable minimum support, explanation, revocation, deletion, versioning and 72-hour failsafe. Re-check eligibility at build time. Withdrawal or loss of visibility removes eligibility unless separately authorized. Invalidate public display immediately and rebuild affected artifacts. Respect the admin exclusion regardless of user settings. D19 public statistics remain effectively public only.
+- Preserve D24, D32, D36 and the distinction between viewer-specific feeds and public aggregates. Test owner, approved, pending, stranger, blocked and signed-out access after privacy changes on every surface including notifications, widgets, exports and share previews. Never expose hidden counts through badges.
+
+**D45. Queue and navigation.** *(2026-12-11. Revises D39, Q7 and Q29.)*
+Make Queue central and useful with zero follows. Hide unavailable destinations and empty reservations. Evaluate Home, Discover, +, Queue, Library on phones and moving social tools to Home, notifications and profiles. Validate against the existing map before selecting the layout. Desktop gets its own layout. Keep D39's relationships, feed eligibility and mutual-only future messaging. Keep the diary reachable before Home is useful.
+
+**D46. Product scope and retained roadmap.** *(2026-12-11. Refines D34 and D37 timing.)*
+Use the product acceptance cases in ROADMAP.md. Build each capability with original design and independent implementation. Confirm rights, commercial compatibility, cost and platform evidence. Explore free access to utility features without committing to pricing. Portability imports belong to milestone 2 and do not depend on demand for streaming history. Keep the latter in milestone 3 with D37's contract, confirmation and demand gates. Retain the original long-term features, conditional evidence integrations and data-volume gates.
