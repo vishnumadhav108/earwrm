@@ -67,3 +67,25 @@ describe("decideGuard", () => {
     expect(decideGuard({ vercelEnv: "preview", head: null, tag: tree({}) }).mode).toBe("demo");
   });
 });
+
+describe("preview project selection", () => {
+  const head = tree({ "m/1.sql": A });
+  const productionRef = "fvbifyhaamgaebsltulu";
+  const prod = "https://" + productionRef + ".supabase.co";
+  const decide = (url: string | undefined, vercelEnv = "preview") =>
+    decideGuard({ vercelEnv, head, tag: new Map(head), target: { url, productionRef } });
+
+  it("refuses production even with matching migrations", () => {
+    expect(decide(prod)).toMatchObject({ mode: "demo", reason: expect.stringMatching(/production/) });
+    expect(decide(prod.toUpperCase()).mode).toBe("demo");
+  });
+  it("allows a different project with matching migrations", () => {
+    expect(decide("https://abcdefghijabcdefghij.supabase.co").mode).toBe("full");
+  });
+  it.each([undefined, "", "not a URL", "file:///tmp/local"])("fails closed on %s", (url) => {
+    expect(decide(url).mode).toBe("demo");
+  });
+  it("leaves production builds alone", () => {
+    expect(decide(prod, "production").mode).toBe("skip");
+  });
+});
