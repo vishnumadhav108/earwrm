@@ -14,10 +14,10 @@ describe("db target guard: local", () => {
 
   it.each([["--remote"], [`--remote=${PROD}`], ["--linked"], ["--db-url=postgres://x"], ["--project-ref=x"]])(
     "refuses hosted flag %s",
-    (flag) => refuses("local", ["db", "dump", flag], {}),
+    (flag) => refuses("local", ["db", "reset", flag], {}),
   );
 
-  it("refuses --password", () => refuses("local", ["db", "dump", "--password", "x"], {}));
+  it("refuses --password", () => refuses("local", ["db", "reset", "--password", "x"], {}));
 });
 
 describe("db target guard: production-read", () => {
@@ -82,3 +82,17 @@ describe("redact", () => {
 });
 
 it("unknown modes are refused", () => refuses("production", ["db", "push"]));
+
+describe("local invocation allowlist", () => {
+  it.each(["functions deploy x", "db push", "gen types swift", "link", "db dump"])("refuses %s", (cmd) =>
+    refuses("local", cmd.split(" ")),
+  );
+  it.each([
+    "db reset --no-seed",
+    "db query select",
+    "migration repair 123",
+    "migration up",
+    "test db",
+    "gen types typescript --schema public",
+  ])("permits %s", (cmd) => expect(checkInvocation("local", cmd.split(" ")).kind).toBe("local"));
+});

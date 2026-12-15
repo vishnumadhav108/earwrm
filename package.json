@@ -16,7 +16,7 @@
     "env:local": "node scripts/env-local.mjs",
     "build:local": "node scripts/with-local-env.mjs next build",
     "db:reset": "node scripts/db/target.mjs local -- db reset",
-    "db:types": "node scripts/db/target.mjs local -- gen types typescript --schema public > src/data/database.types.ts",
+    "db:types": "node scripts/db/generate-types.mjs",
     "test:db": "node scripts/db/target.mjs local -- test db",
     "verify:migrations": "node scripts/db/verify-migrations.mjs",
     "test": "node scripts/test-unit.mjs",
