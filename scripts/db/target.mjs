@@ -10,7 +10,7 @@
  *   node scripts/db/target.mjs <mode> -- <supabase args...>
  *
  * Modes
- *   local            The local Docker stack only. Any hosted-target flag is refused,
+ *   local            Only allowlisted commands on the local Docker stack. Any hosted-target flag is refused,
  *                    and `supabase status` must report loopback hosts on the ports
  *                    in the workdir's config.toml.
  *   staging          Only `--remote=<STAGING_PROJECT_REF>`. STAGING_PROJECT_REF and
@@ -52,6 +52,14 @@ const HOSTED_FLAGS = ["--remote", "--linked", "--db-url", "--project-ref"];
 const DUMP_DATA_FLAGS = ["--data-only", "--role-only", "--use-copy", "-x", "--exclude"];
 
 const ALLOWED = {
+  local: [
+    ["db", "reset"],
+    ["db", "query"],
+    ["migration", "repair"],
+    ["migration", "up"],
+    ["test", "db"],
+    ["gen", "types", "typescript"],
+  ],
   staging: [
     ["db", "push"],
     ["migration", "list"],
@@ -136,7 +144,7 @@ export function checkInvocation(mode, args, env = process.env) {
       throw new TargetError(`local mode refuses hosted-target flags (${HOSTED_FLAGS.join(", ")}).`);
     }
     if (has(args, "--password", "-p")) throw new TargetError("local mode refuses --password (hosted only).");
-    return { mode, kind: "local", command: subcommand(args).join(" ") };
+    return { mode, kind: "local", command: needsSubcommand(mode, args) };
   }
 
   if (mode === "staging") {
