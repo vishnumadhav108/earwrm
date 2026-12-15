@@ -35,34 +35,22 @@ and requires the developer account to hold Premium).
 
 ## Setup
 
-1. **Create a Supabase project**, then run `supabase/schema.sql` in the SQL
-   editor. It creates every table, the RLS policies, the table grants, and the
-   trigger that makes a profile row on sign-up.
+Local development runs on a **local Supabase stack** (Docker), never on a hosted
+project. You need Node 24 (see `.nvmrc`) and Docker Desktop running.
 
-   If your database was created before the grants existed, run
-   `supabase/002_grants.sql` instead — without it every write fails with
-   `permission denied for table ...`. RLS controls which *rows* a role may
-   touch; it does not grant access to the table, and a policy cannot grant what
-   was never granted.
+The five commands, and everything around them (which env file is used where,
+the guards, troubleshooting), are in
+[`docs/STAGING.md` § Local development](docs/STAGING.md#local-development).
+Follow that section; don't copy `.env.example` to `.env.local` by hand.
+`npm run dev` refuses to start against a hosted Supabase project.
 
-2. **Configure the environment.** Copy `.env.example` to `.env.local` and fill
-   it in:
+`supabase/legacy/` holds the SQL files the production schema was first created
+from. It is historical and is **never run**. The schema now comes from
+`supabase/migrations/`, which `npm run db:reset` applies to the local stack.
 
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=…
-   MUSICBRAINZ_USER_AGENT=earwrm/0.1.0 ( https://github.com/vishnumadhav108/earwrm )
-   SUPABASE_SERVICE_ROLE_KEY=…      # only for Settings > Delete account
-   ```
-
-3. **Run it.**
-
-   ```
-   npm install
-   npm run dev
-   ```
-
-Deploying to Vercel needs the same variables set in the project's environment.
+Production is updated by hand, after review (`docs/STAGING.md`, table at the
+top). Deploying to Vercel needs the environment variables set in the project's
+Vercel environment.
 
 ## How the MusicBrainz integration works
 

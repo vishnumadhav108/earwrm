@@ -14,7 +14,7 @@ Right now there are no tests, no CI and no migration history. The schema is two 
 - `docs/` has been copied in but isn't committed yet. Make it the first commit on this branch.
 - Uncommitted on purpose: `package-lock.json` (regenerated), `.gitattributes`, and `supabase/config.toml` plus `supabase/.gitignore` (from `supabase init`). Commit them here.
 - `.env.local` points at **production**. The values were copied by hand because Vercel marks them Sensitive, so `vercel env pull` can't fetch them.
-- Local machine: Windows, Node 26 LTS, Supabase CLI 3.0, Docker Desktop on WSL 2.
+- Local machine: Windows, Node 24 (corrected 2026-11-16, audit A-018; Node 24 pinned in cf08b03, types aligned in #17), Supabase CLI 3.0, Docker Desktop on WSL 2.
 - `supabase_vector` crash-loops on Docker Desktop for Windows because it can't reach the Docker socket. It only feeds Studio's Logs page.
 
 ## Tasks
@@ -51,7 +51,7 @@ Right now there are no tests, no CI and no migration history. The schema is two 
 11. **Hygiene:**
     - commit the regenerated lockfile, `.gitattributes` and the Supabase config
     - add `engines.node` to `package.json`
-    - add `.nvmrc` matching the local Node major (26), and have CI read it (`node-version-file`)
+    - add `.nvmrc` matching the local Node major (24; corrected 2026-11-16, audit A-018, Node 24 pinned in cf08b03, types aligned in #17), and have CI read it (`node-version-file`)
     - run `npm audit`. Apply fixes for critical and high issues only when they're non-breaking (no `--force`, no major upgrades) and don't change behavior. List the rest in the PR. Dependabot handles major upgrades as separate PRs.
     - note in the PR that eslint 9.39.5 is out of support, and that npm blocked `unrs-resolver`'s install script (confirm lint still works in CI). Don't upgrade ESLint's major version here.
     - add Prettier with a format check in CI, and do a single formatting commit

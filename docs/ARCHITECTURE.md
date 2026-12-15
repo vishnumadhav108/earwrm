@@ -1,6 +1,6 @@
 # earwrm architecture
 
-This is the target architecture that handoffs 01–12 build toward. The reasons behind each choice are in DECISIONS.md.
+This is the target architecture that handoffs 01–13 build toward. The reasons behind each choice are in DECISIONS.md.
 
 ## 1. System overview
 
@@ -31,7 +31,7 @@ This is the target architecture that handoffs 01–12 build toward. The reasons 
 | preview | Vercel preview for each PR | `earwrm-staging` Supabase project |
 | production | earwrm-xi.vercel.app | `earwrm` Supabase project |
 
-Migrations live in `supabase/migrations/`. Running `supabase db reset` locally applies them. When a PR merges, a GitHub Action applies them to staging automatically. Production is updated by hand with `supabase db push`.
+Migrations live in `supabase/migrations/`. Running `supabase db reset` locally applies them. When a PR merges, a GitHub Action applies them to staging automatically, but only when the repository variable `STAGING_ENABLED` is `true` (see `docs/STAGING.md`). Production is updated by hand with `supabase db push`.
 
 ## 3. Repo layout (after handoff 03)
 ```
@@ -171,6 +171,6 @@ import batch (distinct artist+album) ──┘                 ├─► Wikidat
 - CI on every PR: typecheck, lint, unit tests, pgTAP, e2e (Playwright against `/demo` and local Supabase) and the build. Nothing merges while CI is red.
 - An album page renders from cache in under 1 s on a mid-range phone. No page load waits on MusicBrainz or Wikidata.
 - Every SQL function a screen depends on runs in under 150 ms on the scale seed (10k users, 1M diary entries).
-- Errors go to Sentry. Only user ID, route, error type, stack trace and release are allowed, scrubbed in `beforeSend`, and a test enforces it.
+- Errors go to Sentry (arrives in handoff 01 PR D2, not yet present). Only user ID, route, error type, stack trace and release are allowed, scrubbed in `beforeSend`, and a test enforces it.
 - Every risky subsystem (imports, enrichment, recommendations) has a kill switch in `feature_flags`.
-- `docs/RUNBOOK.md` covers database restore (drilled in 01), Storage recovery (04), and how to turn off each subsystem.
+- `docs/RUNBOOK.md` covers database restore (the restore drill arrives in handoff 01 PR D2, not yet run), Storage recovery (04), and how to turn off each subsystem.

@@ -131,6 +131,37 @@ Branching gives each PR its own isolated database, but it's billed by usage (Mic
 
 Local development runs against the **local Supabase stack** (Docker), never production.
 
+### Node version
+The repo needs **Node 24** (`.nvmrc`, `engines.node` is `24.x`). Production runs Node 24, and so does CI. Check it before running anything else:
+```bash
+node -v    # must print v24.x
+npm -v     # must work too; npm and npx have to come from the same Node 24
+```
+
+On this Windows machine a system-wide Node 26 lives at `C:\Program Files\nodejs`. It comes first on `PATH` unless fnm's environment has been loaded in the shell, so a shell that skips its profile (an agent's shell, `-NoProfile`, `bash --norc`) runs Node 26. That is how the 2026-11-16 audit ran on v26.13.0.
+
+**The fix: load fnm's environment from the shell profile.** These are the lines in [fnm's docs](https://github.com/Schniz/fnm#shell-setup) (checked 2026-12-11). On this machine fnm's default version is 24 (`fnm list`), and `--use-on-cd` also follows `.nvmrc` when you change directory.
+- **PowerShell** (Windows PowerShell 5 uses `%userprofile%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`; PowerShell 6+ uses `...\Documents\PowerShell\...`). Add at the end of the profile:
+  ```powershell
+  fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
+  ```
+- **Git Bash.** Add to `~/.bashrc`:
+  ```bash
+  eval "$(fnm env --use-on-cd --shell bash)"
+  ```
+  **Save `~/.bashrc` as UTF-8 without a BOM.** Windows PowerShell 5.1 writes UTF-16 with `>` and `>>`, and bash can't read that file. The symptom is `bash: $'\377\376eval': command not found` when a new Git Bash opens, and then `node -v` prints v26. Edit the file in an editor that saves UTF-8 (for example VS Code), not with `echo ... >> ~/.bashrc` from PowerShell. To check: `file ~/.bashrc` must not say "UTF-16".
+
+Then open a **new** window and, from the repo root, check `node -v`, `npm -v` and `npx -v`. All three must work, and `node -v` must print `v24.`. If it still prints v26, the profile line isn't being loaded. Stop and fix that rather than working around it. Removing the system-wide Node 26 is a separate decision for Vishnu.
+
+**Fallback for a shell that can't load a profile:** run each command through `fnm exec`:
+```bash
+fnm exec --using=24 node -v
+fnm exec --using=24 npm.cmd run check
+fnm exec --using=24 npx.cmd supabase status
+```
+- **Type `npm.cmd` and `npx.cmd`, not `npm` and `npx`.** `fnm exec` starts the program itself instead of going through a shell, and on Windows npm is a `.cmd` file. `fnm exec --using=24 npm -v` fails with "the program npm does not exist or is not available in PATH" in both Git Bash and PowerShell, while `node -v` works. This is how `npm run format:check` failed on 2026-11-16.
+- In Git Bash you can also wrap a whole command line, so `npm`, `npx` and anything they spawn see Node 24: `fnm exec --using=24 bash -c 'npm run check'`.
+
 ### First time, and after every `git pull`
 ```bash
 npm ci
