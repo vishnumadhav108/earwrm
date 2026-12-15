@@ -27,21 +27,21 @@ The strongest signal earwrm has is its **own** data: ratings, logs, lists and re
 **On "audio similarity":** right now there's no legitimate, free, current source of audio features at scale. So "sounds like" has to come from people's behavior on earwrm (people who love X also love Y), plus genre and artist relationships and review text. In practice this captures most of what audio similarity would give us. Real audio embeddings stay on the roadmap pending licensing.
 
 ## 2. Privacy rules for recommendations
-- **There are no recommendation settings (D25).** Activity is used only to run earwrm and is never sold or used for ads. The privacy notice follows D27 §7.
-- **Training data is set by DECISIONS D27.** Ratings, lists, likes, favorites, queue adds and events at **any** visibility can train shared models. **Review text at any visibility can be used**, only as album-level blends, with at least 5 distinct reviewers needed before non-public text is included, and nothing derived from it ever shown (D27 §12). Support is at least k = 5 distinct contributors to the actual statistic (per item, or per pair). Attribution is checked at read time. Public stats (averages, counts, histograms, popularity charts) stay public-only (D19).
+- Explain inputs and controls before collection. Never sell activity or use it for ads.
+- D44 governs shared training. Exclude private text by default. Non-public numbers and all imported history need opt-in. Exclude notes and messages. Filter before normalization, embeddings, scoring and evaluation. Keep D19 public aggregates, five eligible distinct contributors per item and pair, and D27 read-time block and exclusion safeguards.
 - An internal, admin-only `exclude_from_shared` flag handles individual objection requests.
 - User-user neighbors stay **internal** by default. Their identities are never shown.
 - No recommendation or explanation may reveal a specific person's hidden activity. Explanations mention a person only after a fresh check, at render time, that the person and the rating are visible to the viewer and neither has blocked the other ("@ana rated this 4.5").
 - **The privacy tests** (required in 11 and 12, following D27):
-  - **No disclosure:** Alice adds a private 1★ rating, a private review with a unique phrase, and a private queue add. Bob's recommendations *may* change. But no public number changes, no explanation Bob sees names Alice or counts her, and the unique phrase (or any keyword or summary drawn from it) **never appears anywhere Bob can see**: search, vibe labels, explanations, caches, OG images or API responses. It may influence the album's internal blended vector.
+  - **No disclosure:** Alice adds a private 1★ rating, a private review with a unique phrase, and a private queue add. With default consent, Bob’s shared model inputs remain unchanged. But no public number changes, no explanation Bob sees names Alice or counts her, and the unique phrase (or any keyword or summary drawn from it) **never appears anywhere Bob can see**: search, vibe labels, explanations, caches, OG images or API responses. The shared vector must be identical. Repeat with eligible opt-in numeric activity and verify no display leak.
   - **Minimum support (pair-level):** on a pair that only 4 distinct users co-rated, adding Alice's private rating leaves **that pair's inputs and score identical**. Five ratings from one user count as 1 contributor.
   - **Minimum support (list-level), in a controlled fixture:** with every other input held constant, the album's whole "Similar albums" list is identical. Don't assert list identity in a realistic fixture, because Alice's rating can legitimately change *other*, well-supported pairs.
-  - **Exclusion:** after the admin flag is set, the next nightly build leaves Alice's inputs out, and caches from the previous version stop being served once it's replaced.
+  - **Exclusion:** after consent withdrawal or the admin flag is set, the next nightly build leaves Alice's inputs out, and caches from the previous version stop being served once it's replaced.
   - **Already-open pages:** after a block or a visibility change, a page that's already open fetches only permission-checked content on its next refresh signal (D24). Cached explanations are gone.
   - **Text minimum support:** on an album with only 4 distinct reviewers, Alice's private review leaves that album's text vector identical to the public-only build.
   - **No per-review vectors:** shared artifacts contain only album-level text vectors, and a schema test enforces it.
   - **Exclude:** with the admin flag set, the shared training artifacts are identical to a deterministic reference build without Alice's inputs. Her *public* rating still counts in D19 public averages.
-  - **Block:** right after Bob blocks Alice, Bob sees none of her content, attribution or follower-based signals, and cached explanations mentioning her are gone. Her contribution to shared models is allowed to stay.
+  - **Block:** right after Bob blocks Alice, Bob sees none of her content, attribution or follower-based signals, and cached explanations mentioning her are gone. Only contributions still eligible under D44 can remain.
   - **Visibility change:** when Alice makes her only rating on an obscure album private, the album's public histogram updates or hides **immediately**, not at the nightly build.
 
 ## 3. Taste profile (computed per user, nightly and when activity changes)
@@ -50,7 +50,7 @@ The strongest signal earwrm has is its **own** data: ratings, logs, lists and re
 - **Era and type preferences:** decades and release types (album, EP, mixtape).
 - **Mainstream index:** how popular on earwrm the user's logged albums are on average.
 - **Exploration rate:** how many new artists they log vs re-listens.
-- **Embeddings:** a user vector from the collaborative model, plus a text vector made from their reviews.
+- **Embeddings:** a user vector from the collaborative model, plus a text vector made from eligible reviews only.
 
 ## 4. The system: candidate generation → ranking → re-ranking
 
@@ -70,7 +70,7 @@ The strongest signal earwrm has is its **own** data: ratings, logs, lists and re
 - **Item-item similarity:** adjusted cosine on mean-centered ratings, with significance weighting (require at least N co-raters and shrink toward 0 when there are few). Plus list co-occurrence (lift, so very popular albums don't dominate everything). Store the top 50 neighbors per album in `item_neighbors`, refreshed nightly.
 - **For you:** for each of your top-rated recent albums, pull its neighbors and score them by your centered rating × similarity. Remove anything you've already logged, queued or dismissed. Attach the explanation ("Because you rated X 5★").
 - **People who rate like you:** taste similarity between users (Pearson on co-rated albums, at least 10 overlapping, with shrinkage). Show the top-rated albums of your nearest neighbors that you haven't logged. Only their public ratings count.
-- **Cold start:** recommendations start working after **one or two** ratings and get better as you add more. Onboarding offers an optional "Rate albums you know" grid (skip anytime) plus genre picks, and the import (07) can seed the profile. Until there are enough neighbors, use popularity within your genres plus content similarity.
+- **Cold start:** recommendations start working after **one or two** ratings and get better as you add more. 05b onboarding offers an optional "Rate albums you know" grid (skip anytime) plus genre picks, and the import (07) can seed the profile. Until there are enough neighbors, use popularity within your genres plus content similarity.
 - **Before turning on collaborative filtering, measure:** the share of users with eligible neighbors, the share of albums with supported neighbors, and how CF compares with a popularity + content baseline. Only show collaborative rows where those numbers hold up.
 - **Similar albums** on every album page: neighbors from `item_neighbors`, with an artist-graph and genre fallback.
 
@@ -88,8 +88,8 @@ Order: ALS/BPR vs the phase 1 baseline first. Add text embeddings only if they s
 Sequence-aware models (what you log next), two-tower retrieval in pgvector, real-time updates after each rating, and audio embeddings if licensing allows.
 
 ## 5. Feedback, evaluation and keeping it honest
-- **Capture events from day one** (start in handoff 05): `interaction_events(user_id, kind open|queue_add|log|rate|like|dismiss|not_interested, target, surface, rec_id, model_version, eligibility, created_at)`. Follow the D27 rules. Keep events for 18 months, then aggregate.
-- **Decision logging (from 11), separate from impressions:** when the system *chooses*, log the eligible candidates, the chosen item, its selection probability (and the conditional probabilities when a shelf is chosen and then an item within it), the policy version and the slot. Deterministic phase-1 slots log a probability of 1 and are **never** used for off-policy estimates.
+- **Capture events from day one** (start in handoff 05): `interaction_events(user_id, kind open|queue_add|log|rate|like|dismiss|not_interested, target, surface, rec_id, model_version, eligibility, created_at)`. Apply D44 first. No open events until 11. Keep events for 18 months, then aggregate.
+- **Decision logging (from 12a), separate from impressions:** when the system *chooses*, log the eligible candidates, the chosen item, its selection probability (and the conditional probabilities when a shelf is chosen and then an item within it), the policy version and the slot. Deterministic phase-1 slots log a probability of 1 and are **never** used for off-policy estimates.
 - **Impressions (from 11):** log a recommendation card only when it's **actually seen** (at least 50% in the viewport for at least 500 ms), with item, position, surface, model version, time and a deduplicated impression ID. Candidates that were generated but never displayed get no impression. Without this, "ignored" labels and attribution aren't reliable.
 - **Keep the outcomes separate:** queue add = *interest*, log = *listened*, rating = *how it landed*. A low rating means the recommendation got tried and wasn't liked. That's a different outcome from being ignored, and it's never treated as a positive.
 - **Feedback strength:** an explicit "Not interested" counts for more than an ignored impression. Dismissals expire after a named period ("show again later"), unless the user chose "never".
@@ -117,10 +117,10 @@ Sequence-aware models (what you log next), two-tower retrieval in pgvector, real
 - Follows (04 tables).
 - Genre and artist-relationship enrichment cached during 06's enrichment, with the source and license stored per row.
 
-## 7. Techniques borrowed from YouTube, TikTok and Spotify
+## 7. Recommendation techniques and research
 Every technique below comes from the company's own paper or post, linked in the Sources section. "Adapted" explains how it changes for earwrm, which has explicit star ratings and logs rather than playback data.
 
-### From YouTube
+### Retrieval and ranking
 | # | Technique (source) | earwrm adaptation | Phase |
 |---|---|---|---|
 | Y1 | **Two stages: candidates, then ranking** ("classic two-stage information retrieval dichotomy") | Already in §4 | 1–2 |
@@ -134,7 +134,7 @@ Every technique below comes from the company's own paper or post, linked in the 
 | Y9 | **Demote what was shown and ignored:** a video recommended but not watched gets demoted "on the next page load" | Every impression without a click lowers that item's score for that user, decaying over about 2 weeks | 1 |
 | Y10 | **Satisfaction surveys** feed a model that predicts satisfaction for everyone | An occasional one-tap prompt on a recommended album the user has logged: "Good recommendation? 👍 👎" (at most one a week). Used as a label and a metric | 2 |
 
-### From TikTok
+### Feedback and exploration
 | # | Technique (source) | earwrm adaptation | Phase |
 |---|---|---|---|
 | T1 | **Strong signals count more than weak ones** (finishing a longer video > weak indicators) | Signal strength, strongest first: review with high rating > rating > log > favorite or like > list add > queue add > open > impression. Weights are named constants, then learned in phase 2 | 1 |
@@ -147,17 +147,17 @@ Every technique below comes from the company's own paper or post, linked in the 
 | T8 | **Fast feedback with online training** (Monolith: real-time training, sync every minute or so) | No real-time training at our scale. Instead, **in-session re-ranking**: right after a rating or dismissal, re-score that user's cached candidates cheaply (boost neighbors of what they just rated 5★, suppress neighbors of what they dismissed). There's no model retrain, but it feels responsive | 1 |
 | T9 | **Frequency filtering and expiring embeddings** (Monolith: IDs need a minimum count before they're stored, and inactive IDs expire) | Only learn embeddings for items with at least N interactions (this sits alongside the D27 minimum support). Embeddings for items with no activity for 12 months are dropped and rebuilt on demand | 2 |
 
-### From Spotify
+### Listening patterns and diversity
 | # | Technique (source) | earwrm adaptation | Phase |
 |---|---|---|---|
 | S1 | **Embeddings learned from playlist co-occurrence:** "word2vec ... on user-generated playlists" (850M+) | **item2vec** on earwrm **lists** and on each user's **log sequences**. It's cheap, works on small data, and gives strong "goes together" vectors. It's the first learned model to try in phase 2, before matrix factorization | 2 |
-| S2 | **Explore, exploit and explain with bandits (Bart):** jointly choose the shelf title (the explanation) and its items, using epsilon-greedy exploration with logged propensities and counterfactual evaluation (normalized capped importance sampling) | Home becomes **titled shelves** ("Because you loved *Blonde*", "New from artists you rate", "Your circle is into", "Outside your usual"). Pick shelves and items with epsilon-greedy, and **log the propensity** on each impression. That allows **off-policy evaluation** of new policies from logged data, which matters a lot while the user base is too small for well-powered A/B tests | 2 (log propensities from 1) |
+| S2 | **Explore, exploit and explain with bandits (Bart):** jointly choose the shelf title (the explanation) and its items, using epsilon-greedy exploration with logged propensities and counterfactual evaluation (normalized capped importance sampling) | Discover is built from **titled shelves** ("Because you loved *Blonde*", "New from artists you rate", "Your circle is into", "Outside your usual"). Pick shelves and items with epsilon-greedy, and **log the propensity** on each impression. That allows **off-policy evaluation** of new policies from logged data, which matters a lot while the user base is too small for well-powered A/B tests | 2 (log propensities from 12a) |
 | S3 | **Calibration:** learn each user's best content mix by context instead of using historical averages (contextual bandits) | Calibrate each user's genre, era and content-type mix (albums vs songs vs lists vs reviews) to their history, so For You isn't 100% their top genre. Context-aware (time of day, weekday) only once there's data | 1 (static), 2 (contextual) |
 | S4 | **A diversity guardrail:** algorithmic listening is "more clustered" than organic. "Generalist users are much more likely to remain on Spotify", and recommendations "can be effective in the short-term while potentially being partially counterproductive in the long-term" | Track each user's **taste spread** (average cosine distance between logged albums and the user's centroid) as a guardrail metric. A model that lifts short-term queue-adds but shrinks taste spread doesn't ship. Specialists get more relevance, generalists more breadth (T3's per-user tuning) | 2 |
 | S5 | **LLM-generated shelf ideas:** natural-language "hypotheses" describing a personal shelf, filled from the catalogue (2026) | Roadmap: per-user themed shelves ("late-night jazz-rap you'd like") written by an LLM and filled with constrained retrieval over the catalogue. Only after S2 exists | 3 |
 
 ### Revisions after review (these override the tables above)
-- **Phase 1 keeps:** candidates then ranking, optional cold start, titled shelves, hide and dismiss controls, T8 in-session re-ranking (it reacts differently to a 1★ log and a 5★ log, and is scoped to the acting user's cache only), and exposure plus decision logging.
+- **Phase 1 keeps:** candidates then ranking, optional cold start, titled shelves, hide and dismiss controls, T8 in-session re-ranking (it reacts differently to a 1★ log and a 5★ log, and is scoped to the acting user's cache only), and exposure logging. Decision logging starts at 12a.
 - **Revised before implementing:**
   - Y2/Y4: exclude bulk imports and backdated edits from "next discovery" labels.
   - T1: use *signed* preference, so a 1★ rating or review is strong evidence of **dislike**, not of engagement.
@@ -172,7 +172,7 @@ Every technique below comes from the company's own paper or post, linked in the 
 - **Monitor, don't veto:** S4 taste spread is a cohort metric, reviewed next to satisfaction. A specialist going deeper isn't a failure.
 - **Deferred:** T9 embedding expiry (quiet catalog albums can stay great picks).
 - **Constants are labeled experiments:** 2 weeks, streaks of 3, 1 in 8, and k = 5 are all named constants with a reason recorded, so they can be tuned.
-- **S2 pilot first:** fix one shelf and one slot. On **5% of eligible requests**, pick uniformly from 5 safe, relevant candidates. **"Stable per user" means one draw per user per experiment window, saved and reused on refresh.** Log the selection probability for that one draw. Showing the saved pick again counts as another exposure, not a new randomized selection. Use NCIS only to *screen* a policy, and only when all of these hold:
+- **S2 pilot first (12a, after data gate):** fix one shelf and one slot. On **5% of eligible requests**, pick uniformly from 5 safe, relevant candidates. **"Stable per user" means one draw per user per experiment window, saved and reused on refresh.** Log the selection probability for that one draw. Showing the saved pick again counts as another exposure, not a new randomized selection. Use NCIS only to *screen* a policy, and only when all of these hold:
   - the alternative policy has support in the logs
   - the effective sample size is adequate
   - results are stable across clipping thresholds
@@ -203,3 +203,5 @@ Every technique below comes from the company's own paper or post, linked in the 
 - McInerney et al., *Explore, Exploit, and Explain* (2018), from the author's summary: http://jamesmc.com/blog/2018/10/1/explore-exploit-explain (the PDF couldn't be fetched, so read the paper before implementing S2)
 - Feijer et al., *Calibrated Recommendations with Contextual Bandits* (2025): https://research.atspotify.com/publications/calibrated-recommendations-with-contextual-bandits
 - Petrov et al., *Hypothesis-Driven Shelf Generation for Personalised Recommendation* (2026): https://research.atspotify.com/publications/hypothesis-driven-shelf-generation-for-personalised-recommendation
+
+**D47 verification.** Use one eligible current main rating per user and album and one per recording. Exclude inherited copies, edition overrides from main votes, duplicate delivery and placement fan-out. Preserve eligible intentional repeats for rediscovery. A review edit replaces its signal. Never infer listening, relax D44 consent or expose private context.

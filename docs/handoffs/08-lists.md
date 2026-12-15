@@ -25,16 +25,15 @@
    - "Lists" sections on album and song pages (06b)
    - on profiles
    - a Lists area in Discover (11) with Popular this week, New and By tag
-5. **Comments:** threaded one level deep, with likes on comments and delete. **The safety basics ship in this handoff, with the first public comments:**
-   - blocking (uses the 04 tables)
-   - reporting
-   - per-user rate limits
-   - a minimal `/admin` removal path with an audit log
-   - the link and profanity filters from 09b §4
-   - Handoff 09 extends these. It doesn't introduce them.
+5. **Comments:** threaded one level deep, with likes on comments and delete. The safety basics (blocking, reporting, per-user rate limits, the `/admin` removal path with its audit log, and the link and profanity filters) exist since handoff 04c. This handoff extends each of them to comments, list titles, list descriptions and list notes. Handoff 09b extends them further.
 6. **Demo mode:** seed several public lists from demo users with likes, comments and a clone.
 
 ## Tests
 - **pgTAP:** each list's own visibility (public, followers or private) is enforced for owner, follower, stranger and anon; clones of private lists aren't allowed; comments follow the list's visibility.
 - **Unit:** ranked reordering, the progress calculation, mosaic selection.
 - **E2E:** create a ranked mixed list with notes → reorder → make it public → a second user likes, follows, comments and clones it → the original owner sees the like and comment counts.
+
+
+## Milestone 2 coverage
+
+Include unlisted access as a distinct decision before schema work, cloning provenance, keyboard ordering, progress, challenges and annual voting per ROADMAP R26, R27 and R34. Test withdrawn source access and ballot privacy.

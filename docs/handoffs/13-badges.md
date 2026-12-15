@@ -3,13 +3,13 @@
 **Branch:** `feat/badges`. 3 PRs:
 - 13a: badge engine plus badges from log timing
 - 13b: badges from the history import
-- 13c: the optional Last.fm bridge for Spotify users
+- 13c: the optional service-neutral scrobble bridge
 
 **Goal:** small badges next to reviews and on profiles that recognize being early: logging or playing an album on release day, or being among the first on earwrm to log an artist. Everything else in earwrm works without them.
 
-**Depends on:** 05 (diary entries), 06 (full release dates), 07 (import evidence) and 09 (reviews shown to others).
+**Depends on:** 13a after 05, 06 and 09a-1. 13b/c also require 07, evidence of interest in 13a, D34 and founder approval. Only consider device scanning after S-1 passes.
 
-**Read:** DECISIONS D28, and EXTERNAL-SOURCES → "Last.fm" and "Apple MediaPlayer".
+**Read:** DECISIONS D28, and EXTERNAL-SOURCES → "Scrobble services (optional 13c)" and "Apple play history on iPhone (optional S-1, D34)".
 
 ## Rules that apply to every badge (round 6)
 - **First Week** is a half-open interval: from release-day midnight to midnight 7 calendar days later, in the timezone stored on the badge. `created_at` must be at or after the release.
@@ -32,8 +32,8 @@
 | **Release Day** | the entry was *created* on the release **calendar date** in the user's stored timezone (midnight to midnight, half-open) | the log's server timestamp | "Logged on release day" |
 | **Release Weekend** | entry created between release-day midnight and **48 h after the end of release day**, which covers Friday drops rolling out by time zone. A user with Release Day also gets this | log timestamp | "Logged release weekend" |
 | **First Week** | entry created within 7 days of release | log timestamp | "Logged in week one" |
-| **Full Album, Day One** | every track of the matched edition played inside the release-day window | import evidence (13b), Last.fm (13c) or the iPhone scan (iOS app) | "Played in full on release day", with a source icon |
-| **Early on earwrm** | among the first `EARLY_N` (default 50) distinct users on earwrm to log the album or artist. **Logs at every visibility count** (owner decision). The badge only shows where that entry is visible to the viewer | earwrm's own data | "Early on earwrm" |
+| **Full Album, Day One** | every track of the matched edition played inside the release-day window | import evidence (13b), a permitted scrobble provider (13c) or a verified device scan | "Played in full on release day", with a source icon |
+| **Early on earwrm** | among the first `EARLY_N` (default 50) distinct users on earwrm to log the album or artist. **Logs at every visibility count** for private eligibility only. Public counts use D19. The badge only shows where that entry is visible to the viewer | earwrm's own data | "Early on earwrm" |
 | **OG** | logged the artist's **first release of any type** (single, EP, mixtape or album) within its first week | log timestamp | "OG" |
 | **Called it** | rated 4.5★ or higher before the album's earwrm log count grew 10× (named constants) | earwrm data, computed later | "Called it" |
 
@@ -42,7 +42,7 @@
 - Badges follow the visibility of the entry or review they're attached to. Users can hide badges, per badge or all of them, in Settings → Profile.
 
 ## 13a: Engine and log-timing badges
-- Tables: `badges(id, user_id, kind, target_type, target_mbid, source log|import|lastfm|ios, evidence jsonb, awarded_at, hidden)`, unique per (user, kind, target).
+- Tables: `badges(id, user_id, kind, target_type, target_id, source log|import|scrobble|device, evidence jsonb, awarded_at, hidden)`, unique per (user, kind, target).
 - Badges are awarded by a SQL function triggered on entry insert. Batch jobs handle "Early on earwrm" and "Called it".
 - Badges are computed again if a release date gets corrected. If a corrected date means someone no longer qualifies, the badge is removed quietly.
 - UI: a small badge chip next to the review, and a "Badges" row on profiles, in DESIGN.md style. Mono for dates, with a tooltip saying exactly what it means.
@@ -52,11 +52,8 @@
 - Award "Full Album, Day One" with `source = import` and the session window as evidence.
 - The label shows "from listening history" (the file is user-supplied, so it's never called verified).
 
-## 13c: The optional Last.fm bridge (for Spotify users)
-- **When it shows up:** during onboarding (handoff 04) users pick their main service: Apple Music, Spotify or Other, stored as `profiles.main_service`.
-  - **Spotify** users see an optional card: *"Want listening badges? Link Spotify to Last.fm, then connect Last.fm here. Takes about 2 minutes."* It has a short guide and a Skip button. Skipping changes nothing else.
-  - **Apple Music** users on the web see: *"Listening badges for Apple Music come with the earwrm iPhone app."*
-  - Users can change all of this later in Settings → Connected services.
+## 13c: The optional scrobble bridge (Last.fm and ListenBrainz)
+- Every user can skip, connect or change a permitted service in Settings. Verify ownership, consent and terms for each. Show device scanning only after it ships. Give Last.fm and ListenBrainz separate flags and record the provider with the evidence.
 - **Flow:** Last.fm web auth (one click, session key kept in Vault).
   - When a user logs an album that's eligible for a badge, fetch their scrobbles **for that album's release window only**, using `user.getRecentTracks` with `from` and `to` (UTC Unix seconds, verified), paging up to 200 per page. Ignore now-playing records and test the exact boundary behavior. Prove the user owns the account through web auth before awarding anything.
   - Award the badge, then **throw away the raw scrobbles**. Store only the badge plus minimal evidence (the play window and track count).
@@ -66,5 +63,5 @@
 ## Tests
 - **Unit:** release-window math (time zones, the Release Day calendar date vs the Release Weekend 48 h window, partial dates excluded), each badge rule, the label wording.
 - **pgTAP:** badge visibility follows the entry; recompute after a date correction; the unique constraint; hidden badges stay hidden everywhere.
-- **Integration (13c):** mocked Last.fm responses. Only windowed requests are made, and no raw scrobbles are left afterward.
-- **E2E:** log on release day → badge appears on the review; import with a release-day session → "played" badge; Spotify onboarding card → skip → everything still works.
+- **Integration (13c):** mocked Last.fm and ListenBrainz responses including revoked access, entitlement and unavailable-provider states. Only windowed requests are made, and no raw scrobbles are left afterward.
+- **E2E:** log on release day → badge appears on the profile without creating a review → show it on an independently authored review only when both objects are visible; import with a release-day session → "played" badge; optional listening integration card → skip → everything still works.

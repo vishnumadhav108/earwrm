@@ -1,3 +1,5 @@
+Superseded by the canonical docs on 2026-12-11 (this PR).
+
 # Plan review, 2026-11-16
 
 > **Non-authoritative.** This folder is a review packet. It changes nothing. The plan is still `docs/README.md` ("Run order from here"), `docs/DECISIONS.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md` and the handoffs. Where this packet and those files differ, those files win.
