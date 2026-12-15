@@ -34,13 +34,33 @@ export function diffTrees(head, tag) {
   return { added, removed, changed };
 }
 
+// Public project identifier. Update when production moves.
+export const PRODUCTION_PROJECT_REF = "fvbifyhaamgaebsltulu";
+
 /**
- * @param {{ vercelEnv?: string, head?: Map<string,string> | null, tag?: Map<string,string> | null, error?: string | null }} input
+ * The build passes target even when its URL is missing. Pure migration comparisons can omit it.
+ * @param {{ target?: {url?: string, productionRef: string}, inspect?: Function, vercelEnv?: string, head?: Map<string,string> | null, tag?: Map<string,string> | null, error?: string | null }} input
  * @returns {{ mode: "skip" | "full" | "demo", reason: string }}
  */
-export function decideGuard({ vercelEnv, head = null, tag = null, error = null }) {
+export function decideGuard({ vercelEnv, target, inspect, head = null, tag = null, error = null }) {
   if (vercelEnv !== "preview")
     return { mode: "skip", reason: `not a preview build (VERCEL_ENV=${vercelEnv ?? "unset"})` };
+  if (target) {
+    let url;
+    try {
+      url = new URL(target.url);
+    } catch {
+      return { mode: "demo", reason: "missing or invalid Supabase URL" };
+    }
+    if (!target.productionRef || !url.hostname || !["http:", "https:"].includes(url.protocol)) {
+      return { mode: "demo", reason: "unknown Supabase target" };
+    }
+    if (url.hostname.startsWith(target.productionRef)) {
+      return { mode: "demo", reason: "preview points to production" };
+    }
+  }
+  // Inspect git only once the target check passes.
+  if (inspect) ({ head, tag, error } = inspect());
   if (error) return { mode: "demo", reason: error };
   if (!tag) return { mode: "demo", reason: "tag staging-applied not found" };
   if (!head) return { mode: "demo", reason: "could not read this commit's migrations" };

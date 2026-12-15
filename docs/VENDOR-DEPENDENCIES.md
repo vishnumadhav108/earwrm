@@ -28,6 +28,7 @@ Every place earwrm depends on something specific to one provider, and roughly wh
 ## Vercel
 
 ### `vercel.json` build command + preview guard
+- Keep PRODUCTION_PROJECT_REF in scripts/preview-guard-core.mjs synchronized with the production project. A matching preview host always selects demo.
 - **What it is:** `vercel.json` sets `buildCommand: node scripts/vercel-build.mjs`. Preview builds compare migrations with the `staging-applied` tag and build in demo mode on any mismatch (docs/STAGING.md § Preview guard).
 - **Vercel-specific because:** it relies on `VERCEL_ENV` and Vercel running the build from a git checkout.
 - **Replacing it:** another host needs the same "preview vs production" signal passed to the script, and the same fail-closed default.

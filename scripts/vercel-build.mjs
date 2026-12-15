@@ -5,7 +5,7 @@
  * - Production and any non-preview build: a plain `next build` with the deployment's
  *   own environment, exactly as before.
  * - Preview builds: compare this commit's supabase/migrations/ with the `staging-applied`
- *   tag (what staging has verifiably applied). If they match, build normally against
+ *   tag (what staging has verifiably applied). If they match and the target passes, build against
  *   staging. On any difference, a missing tag, a missing .git, or any error, build with
  *   NEXT_PUBLIC_EARWRM_PREVIEW_GUARD=1: the app becomes the demo, app APIs answer 503,
  *   and no Supabase client can be created (src/lib/supabase/guard.ts).
@@ -15,7 +15,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { decideGuard, parseLsTree } from "./preview-guard-core.mjs";
+import { decideGuard, parseLsTree, PRODUCTION_PROJECT_REF } from "./preview-guard-core.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TAG = "staging-applied";
@@ -53,7 +53,11 @@ function inspect() {
 }
 
 const vercelEnv = process.env.VERCEL_ENV;
-const decision = vercelEnv === "preview" ? decideGuard({ vercelEnv, ...inspect() }) : decideGuard({ vercelEnv });
+const decision = decideGuard({
+  vercelEnv,
+  inspect,
+  target: { url: process.env.NEXT_PUBLIC_SUPABASE_URL, productionRef: PRODUCTION_PROJECT_REF },
+});
 console.log(`[preview-guard] ${decision.mode}: ${decision.reason}`);
 
 const env = { ...process.env };

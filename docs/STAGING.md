@@ -101,7 +101,8 @@ The preview guard checks migration equality at build time. Existing previews are
 How it works:
 - `vercel.json` makes every Vercel build run `scripts/vercel-build.mjs`.
   - Production and other non-preview builds run a plain `next build`, as before.
-  - A preview build compares this commit's `supabase/migrations/` (filenames and contents) with the `staging-applied` tag. If they're identical, the preview runs against staging. On any difference, a missing tag, or any error, it's built in **demo mode** (`NEXT_PUBLIC_EARWRM_PREVIEW_GUARD=1`).
+  - A production project host or a missing or malformed Supabase URL forces demo mode before checking migrations. Keep production credentials out of Preview regardless.
+  - An eligible preview build compares this commit's `supabase/migrations/` (filenames and contents) with the `staging-applied` tag. If they're identical, the preview runs against staging. On any difference, a missing tag, or any error, it's built in **demo mode** (`NEXT_PUBLIC_EARWRM_PREVIEW_GUARD=1`).
   - The build log always shows one line: `[preview-guard] full: …` or `[preview-guard] demo: …`.
 - In demo mode:
   - every page redirects to `/demo`, and app APIs answer **503**;
