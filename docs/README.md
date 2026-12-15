@@ -20,9 +20,9 @@ Both providers start with AGENTS.md and docs/CONVENTIONS.md.
 
 ## Run order from here
 
-Updated 2026-12-11. This sequence supersedes the audit order and the November packet. See [progress](PROGRESS.md) for owners and evidence. Start independent work when capacity opens. A dependency blocks only work using its results.
+Updated 2026-12-15. D47 controls catalog, queue and diary semantics across earlier amendments. This sequence supersedes the audit order and the November packet. See [progress](PROGRESS.md) for owners and evidence. Start independent work when capacity opens. A dependency blocks only work using its results.
 
-1. **Preparation.** 00 and 01 A–D1, audit, F-1 to F-4 and AUD-07 complete. Renew backups before every production migration and monthly. 01b and AUD-06 precede combined PR-01. Keep the two-implementer cap and scoped reviews.
+1. **Preparation.** 00 and 01 A–D1, audit, F-1 to F-4 and AUD-07 complete. Renew backups before every production migration and monthly. 01b and AUD-06 merged before combined PR-01. Keep the two-implementer cap and scoped reviews.
 2. **Independent now.** AUD-03 (two PRs), AUD-04 and AUD-05. Coordinate STAGING and EXTERNAL-SOURCES edits. Draft 03 identities with synthetic fixtures. Check 30 preview matches and terms before playback, separately from search and diary. Founder F-5 key rotation, F-6 private export requests and F-7 recruitment (20–30 testers, five observed demo sessions, four Friday catalog samples) can proceed independently. S-1 is a separate optional iPhone investigation requiring its own go-ahead.
 3. **Operations.** D2 after preparation and remaining guardrails. Run F-5 independently before AUD-08-i deploys (Q25). Prepare backups and drill, Sentry, billing limits, provider inquiries and SMTP choice. Staging checklist follows D2 and AUD-03/04. Keep SMTP off in production through AUD-01, AUD-02 and AUD-08. Reconcile migration state with the founder first.
 4. **Ordered fixes.** AUD-01 → AUD-02 → AUD-08-i compatible app (F-5 complete before deployment) → founder uses it for a day and verifies → AUD-08-ii migration → 02a → 02b → 02c → 02d. Keep every production approval, fresh backup, apply and verification step. Ship prerequisites before dependent apps.
@@ -50,13 +50,13 @@ Updated 2026-12-11. This sequence supersedes the audit order and the November pa
 |---|---|
 | 01–09, 95 | Status index and D33–41, followed by D42–46 |
 | 10–15 | Roadmap retained, mobile names/timing, navigation and import order revised |
-| 16–25 | Shared contract, client quality and design. D43–45 replace placement, consent, fixed tabs and placeholders |
+| 16–25 | Shared contract, client quality and design. D47, D44 and D45 govern recording identity, consent, fixed tabs and placeholders |
 | 26–38 | Preserve cost gates and dated research. Verify sources before use. D42 removes automatic purchases |
 | 39–45, 52 | Run order and gates above, shared 01b and single rulebook replace duplicated rules |
 | 46–51 | Recommendation timing and D2 additions, subject to D44 |
 | 53–60 | 03 client boundary and search. D45 replaces placeholder routes |
 | 61–66 | 04 split with D41 placeholders, D44 notice and no public exposure before safety |
-| 67–72 | 05/06 retry, links, sharing, first rating. D43/44 and 1A/1B scopes govern |
+| 67–72 | 05/06 retry, links, sharing, first rating. D47/44 and 1A/1B scopes govern |
 | 73–80 | Candidate uploads, separate 07d, safety moves earlier |
 | 81–85 | 09 split, per-viewer feeds, cohort and push. No reserved empty tabs or premature events |
 | 86–94 | Early stats, on-demand recaps, Discover ordering, delayed pilot and service-neutral badges |

@@ -58,8 +58,8 @@ Prove the shared typed core after D35 approval. Keep platform adapters separate 
 ## 4. Data model (target)
 
 **4a. Identities** (full rules in `docs/IDENTITIES.md`, handoff 03)
-- D43: stable album ID mapped to a release group. Edition = release. Song = recording MBID. Use external IDs for lookup and redirects, never as the only identity of a placement.
-- Diary entries and reviews use stable UUIDs.
+- D47: stable album ID mapped to a release group. Edition = release. Song = recording MBID. Use external IDs for lookup and redirects, never as the only identity of a placement.
+- Listens and reviews have distinct permanent UUIDs. Preserve legacy links with visibility-checked aliases. Exact route design awaits 03.
 - Users are UUIDs. Usernames can change, and old ones redirect.
 - `mbid_redirects` handles MusicBrainz merges.
 
@@ -67,15 +67,15 @@ Prove the shared typed core after D35 approval. Keep platform adapters separate 
 - `artists(mbid pk, name, sort_name, type, area, life_span, wikidata_qid, blurb, blurb_source, blurb_license, image_source cover_collage|apple_music|commons, image_url, image_license, enriched_at)`
 - `release_groups(id uuid pk, mbid unique, title, artist_credit, year, release_date date null, release_date_precision day|month|year, type, initials, c1, c2, canonical_release_mbid, label, blurb, enriched_at)`. This is today's `releases` table, renamed, with a compatibility view kept during the migration.
 - `recordings(mbid pk, title, artist_credit, length_ms, isrcs text[], enriched_at)`
-- `release_group_tracks(placement_id, release_mbid, position, disc, recording_mbid, title)`, per edition. Track feedback and ranked picks reference the placement ID. Keep recording feedback separate.
+- Editions belong to the stable album and retain artwork, release date and precision, duration, tracklist, credits, links, provider IDs and source metadata. Preserve provider track IDs on stable placements (edition, disc, position, recording). Contextual hearts and picks reference placements. Stars resolve to one recording per user.
 
 **Diary and ratings (05)**
-- Resolve target_id to the internal album ID or independent recording. Keep an edition-to-album map and an explicit placement reference on track feedback. Test migration collisions before adding foreign keys.
-- `diary_entries(id client UUID for safe retries, user_id, target_type album|song, target_id, release_mbid null, recording_mbid null, listened_on date, rating numeric(2,1) null, review text null, liked bool, is_relisten bool, contains_spoilers bool, tags text[], source text default 'manual', created_at, updated_at, deleted_at)`
+- D47 conceptual boundaries for review. Keep target identity separate from edition context. Rehearse collisions before constraints. Preserve legacy values, provenance and redirects, including unresolved variants.
+- Diary events carry a retry-safe UUID, owner, album or recording, optional exact edition and placement, local listened_on, optional historical star snapshot, repeat marker, tags, source, server creation, update and deletion metadata. Never derive current ratings or reviews from event order.
 - `ratings(user_id, target_type, target_id, rating, updated_at)`: your current rating, primary key on the first three columns. The rules for how it interacts with entries are in handoff 05. Public aggregates count only public current ratings (D19).
 - `interaction_events(user_id, kind, target, surface, rec_id, model_version, visibility_at_write, created_at)`: from 05 after notice and eligibility approval. Open starts at 11. `rec_decisions(decision_id, user_id, slot, eligible_candidates, chosen, probability, conditional_probs, policy_version, decided_at)` and `rec_impressions(impression_id, decision_id, user_id, target, shelf, position, surface, model_version, policy, propensity, shown_at)`: impressions at 11, decisions at 12a
-- `favorite_tracks(user_id, release_mbid, placement_id)`
-- The existing `queue`, `likes` and `favorites` tables become target-typed, so they work for both albums and songs.
+- Keep favorite_tracks by user, edition and placement. Store an optional edition override independently of the main rating. Compute inheritance on read. A primary album review owns its UUID, author, album, optional edition, text, spoilers, tags, visibility, edit and moderation state. Enforce one active review per author and album.
+- Queue rows retain independent row IDs, owner, ordered position and target with edition, unique per owner and exact edition. Protect the whole order with version checks. Preserve legacy unknown editions. Likes and favorites support albums and songs independently.
 
 - Owner-only notes, rotation, favorites, queue position, likes and listens have independent lifecycles. Save origin stays private. Cover requeue, undo and concurrency. Consent defaults to excluded for historical imports and non-public signals.
 
@@ -111,7 +111,7 @@ Prove the shared typed core after D35 approval. Keep platform adapters separate 
 
 **Album and song pages (06)**
 - `target_stats(target_type, target_id, avg_rating, rating_count, histogram int[10], log_count, review_count, like_count, queue_count, updated_at)`
-- Track stats group by placement. Independent song statistics group by recording. Only D19-eligible inputs count.
+- Only D19-eligible data counts. Group stars by recording or main album, never by placement. Separate contextual picks, exact-edition overrides, distinct queued people, unique reviews and intentional listen counts. Avoid row multiplication across joins.
 - `critic_scores(release_group_mbid, publication, publication_qid, score_text, score_normalized numeric(4,1) null, review_url, source 'wikidata'|'musicbrainz'|'user', fetched_at)`
 
 **Identity and privacy (04)**
@@ -136,7 +136,7 @@ Prove the shared typed core after D35 approval. Keep platform adapters separate 
 2. **Ratings:** earwrm average, star histogram, and counts of logs, reviews and likes.
 3. **Critic scores:** a row of chips like "Pitchfork 9.0". Each chip opens the review in a new tab. The section is hidden when there are none.
 4. **Following:** avatars of people you follow who logged it, with their ratings, plus "3 people you follow have it queued".
-5. **Your history:** every time you've logged it (date, rating, review, re-listen marker) and how your rating changed. Hidden if you've never logged it.
+5. **Your history:** local dates, repeat markers, optional snapshots, first/latest listen and count. Show rating trends when available. Expose the primary review and current rating independently even without logs.
 6. **Tracklist:** each row shows track number, title, length, the earwrm average star rating, and your rating if you've rated it. Tapping a track opens the song page. Long-pressing gives a quick-rate option.
 7. **Reviews:** popular, recent and from people you follow, with likes and comments.
 8. **Lists:** popular lists that include this album.

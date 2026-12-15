@@ -40,3 +40,5 @@
 
 ## Acceptance criteria
 No query or subscription leaks data that the privacy matrix forbids, and the tests prove it.
+
+**D47 verification.** Attach comments and reactions to the primary review UUID. Test editing text and edition, then deleting a listen. Existing links and eligible interactions survive without duplicate posts. Recheck moderation, privacy, blocks and revocation on every read.

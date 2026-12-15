@@ -27,7 +27,8 @@ Added 2026-11-16 (plan review, Q21). This index is the only part of this file th
 | D31 | Accepted, refined by D41 |
 | D32 | Accepted |
 | D33–D41 | November record. Apply D42–46 for December changes |
-| D42–D46 | Current. D42 replaces timing and spending in D38/40. D43 revises D4/20, D44 overrides D25/27 training and notice, D45 revises D39, D46 updates D34/37 scheduling. |
+| D42–D46 | D42 replaces timing and spending in D38/40. D43 is historical where superseded by D47. D44 overrides D25/27 training and notice, D45 revises D39, D46 updates D34/37 scheduling. |
+| D47 | Current. Supersedes conflicting D3–6, D20 and D43 rules on placements, reviews, listening and edition behavior. |
 
 **Implementation notes that sit inside decisions:** D20's pointers to handoff 05 and `IDENTITIES.md`; D21's queue metrics; D27 § 10–12; D28 "Implementation rules"; D29's detection job.
 
@@ -320,7 +321,7 @@ iPhone, Android and the website use the backend the same way. The rules live in 
 **D42. Delivery and cost gates.** *(2026-12-11. Revises D33, D38, D40 and AM-41–43.)*
 Three first-class clients share one backend. Build the founder's daily web loop first (1A), invite friends after the 1B gates, cover the December baseline in milestone 2 and go beyond it in milestone 3. Native v1 and Android release are tracks, not product milestone numbers. Prove one shared flow on iOS and Android early after the client contract. Retain the shared Expo codebase, iPhone-first distribution and email, Apple and Google sign-in plan. Full app work can overlap web work after the core loop and follows. S-1 remains separate. No spend without specific approval, even at a named gate. If a gate needs paid infrastructure, keep it closed. Never trade away recovery, accessibility, integrity, privacy or moderation for speed.
 
-**D43. Catalog and intentional actions.** *(2026-12-11. Extends D4, D5 and D20.)*
+**D43. Catalog and intentional actions.** [Historical wording, superseded by D47 for recording ratings and review identity.] *(2026-12-11. Extends D4, D5 and D20.)*
 An album has stable internal identity and a release-group mapping. Preserve the exact edition when known. Track feedback belongs to an edition placement (including disc and position) linked to a recording. A single and LP can have different feedback for the same recording. Independent song feedback stays recording-based. One current vote per user per album. Preserve picks, editions and history across merges. Confirm the identity contract before dependent routes, architecture or schema work. Ratings, likes, queue, rotation and favorites are independent. Only an explicit listen or confirmed import creates a dated entry.
 
 **D44. Recommendation controls and eligibility.** *(2026-12-11. Supersedes D25's no-settings rule and conflicting D26/D27 provisions, especially D27 §§1–2, 6–7, 11–12.)*
@@ -334,3 +335,13 @@ Make Queue central and useful with zero follows. Hide unavailable destinations a
 
 **D46. Product scope and retained roadmap.** *(2026-12-11. Refines D34 and D37 timing.)*
 Use the product acceptance cases in ROADMAP.md. Build each capability with original design and independent implementation. Confirm rights, commercial compatibility, cost and platform evidence. Explore free access to utility features without committing to pricing. Portability imports belong to milestone 2 and do not depend on demand for streaming history. Keep the latter in milestone 3 with D37's contract, confirmation and demand gates. Retain the original long-term features, conditional evidence integrations and data-volume gates.
+
+**D47. Recording ratings, editions and independent actions.** *(Founder approval, 2026-12-15. The original D43 decision above is retained for history. Its separate placement stars and the earlier entry-owned review model are superseded.)*
+
+- One editable rating per person and recording, everywhere that recording appears. Contextual track hearts, picks and rankings can reference placements. Keep an independent recording diary. Separate live, acoustic, remixed and re-recorded performances. Never equate recordings by fuzzy metadata alone.
+- One stable album identity per mapped release group, distinct editions and a deterministic original official default. Ordinary search groups albums. Explicit edition searches and accessible selection open that edition. A display change cannot rewrite known editions on listens or reviews.
+- One current main rating in 1A. In milestone 2 allow opt-in edition overrides. Label inherited versus explicit values. Main edits update only inherited displays. Removing an override restores inheritance, including unrated. Only the eligible main rating contributes to album aggregates, at most once per user.
+- Queue exact editions independently, with conflict choices and safe undo as specified in 05. Rating, listening, reviewing, liking, queueing, favoriting and rotation are independent actions. Offer explicit Log and Rate. No inferred listens from any other action, ownership or playback. Imported listens require confirmation.
+- One primary editable review per person and album, independently addressable even without a listen. It may identify a different edition after editing. Keep the review ID, links and eligible interactions, mark edits and omit public revision history. Deleting a listen leaves the review and current rating intact. Keep same-day intentional repeats and local dates distinct from retries.
+
+These are behavior requirements. The 03 identity, reconciliation, schema and client designs remain subject to review. Preserve D19, D24, D35 and D44.

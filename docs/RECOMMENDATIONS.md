@@ -203,3 +203,5 @@ Every technique below comes from the company's own paper or post, linked in the 
 - McInerney et al., *Explore, Exploit, and Explain* (2018), from the author's summary: http://jamesmc.com/blog/2018/10/1/explore-exploit-explain (the PDF couldn't be fetched, so read the paper before implementing S2)
 - Feijer et al., *Calibrated Recommendations with Contextual Bandits* (2025): https://research.atspotify.com/publications/calibrated-recommendations-with-contextual-bandits
 - Petrov et al., *Hypothesis-Driven Shelf Generation for Personalised Recommendation* (2026): https://research.atspotify.com/publications/hypothesis-driven-shelf-generation-for-personalised-recommendation
+
+**D47 verification.** Use one eligible current main rating per user and album and one per recording. Exclude inherited copies, edition overrides from main votes, duplicate delivery and placement fan-out. Preserve eligible intentional repeats for rediscovery. A review edit replaces its signal. Never infer listening, relax D44 consent or expose private context.

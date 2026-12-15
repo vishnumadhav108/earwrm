@@ -4,7 +4,7 @@
 
 ## 1A · Personal alpha
 
-A daily web diary for the founder. From phone and desktop, find an album quickly by title or artist, distinguish editions, check the tracklist, queue and reorder it, log it twice on different dates, rate and review it, favorite it and reopen it after signing back in. One retry must create one entry. An interrupted save must visibly fail, roll back safely and allow retry. Test undo, simultaneous edits, local dates, keyboard actions and recovery. This is an incremental checkpoint in 03, 04a, 05 and 06. No second store, throwaway app, public profiles or external invitations.
+A daily web diary for the founder. From phone and desktop, find an album quickly by title or artist, distinguish editions, check the tracklist, queue and reorder it, log it twice on different dates and twice on the same local date, rate and review it, favorite it and reopen it after signing back in. One retry must create one entry. An interrupted save must visibly fail, roll back safely and allow retry. Test undo, simultaneous edits, local dates, keyboard actions and recovery. This is an incremental checkpoint in 03, 04a, 05 and 06. No second store, throwaway app, public profiles or external invitations.
 
 ## 1B · Friends beta
 
@@ -84,8 +84,8 @@ Use these cases with the release gates above and in [the run order](README.md). 
 
 ### Finding and identifying music
 
-- **R01 · 03/05** Keep a stable internal album reference mapped to a release group. Test two editions, a bonus track and two versions of one record and a shared recording rated differently on a single and an album. Keep disc, position and per-placement feedback separate from song history. Reviews and listens may identify an exact edition without duplicating album statistics. Confirm the draft identity contract before implementation.
-- **R08 · 03/06** Find a release by title or artist, distinguish namesakes and editions, and queue from results. Verify art, date, artist, tracklist and listening links on the release page.
+- **R01 · 03/05** D47. Verify two editions, two versions and a bonus track. Rate a recording 4★ on a single, edit it on an LP and see the edit on both, a deluxe edition, compilation and soundtrack. Test separate live, acoustic, remix and re-recording scores even with similar metadata. Retain placement IDs, provider references, disc and position for contextual feedback. Preserve independent song history. Confirm identity before implementation.
+- **R08 · 03/06** Find a release by title or artist, distinguish namesakes and editions, and queue from results. Verify art, date, artist, tracklist and listening links on the release page. Collapse ordinary results by stable album. Test original official default and fallback, direct edition search and keyboard-accessible switching without rewriting history.
 - **R05 · 03/06** Preserve entries and feedback during remapping, catalog merges, removals and provider outages. Distinguish a cache miss, confirmed absence and temporary failure. Sample four new-release Fridays.
 - **R13 · 06** Open a preferred streaming service or switch to another. For friends beta, resolve an album link from at least one verified source and offer a clear search fallback. Start preview feasibility now. Wider link coverage and the persistent player belong in milestone 2.
 - **R18 · 03** Accept Spotify, Apple Music, Tidal, Deezer and Bandcamp URLs, plus MusicBrainz IDs and links for albums, artists and labels. Search barcodes by typing or native camera scan. Support a keyboard shortcut, autocomplete, recent queries and recently viewed items.
@@ -95,14 +95,14 @@ Use these cases with the release gates above and in [the run order](README.md). 
 
 ### Queue and listening diary
 
-- **R02 · 05** Describe and test the effects and undo behavior of a heart, rating, listen, review, queue save and rotation change. Offer one action to log and rate. A rating alone creates no dated listen. Allow old favorites back into the queue.
-- **R09 · 05** Verify adding, removing, moving and revisiting queued records, logging from the queue and undoing changes. Refresh after success, concurrent edits and simulated failure. Surface errors and recover without duplicate writes.
-- **R10 · 05** Log repeat listens and past dates, set half-star ratings, like independently, write and edit reviews, and inspect the date-ordered diary and personal history. Test late-evening entries and backdating.
+- **R02 · 05** Describe and test the effects and undo behavior of a heart, rating, listen, review, queue save and rotation change. Offer one action to log and rate. A rating alone creates no dated listen. Allow old favorites back into the queue. Include favorites and onboarding. Test an unrated listen, a standalone review and all independent actions under D47.
+- **R09 · 05** Verify adding, removing, moving and revisiting queued records, logging from the queue and undoing changes. Refresh after success, concurrent edits and simulated failure. Surface errors and recover without duplicate writes. Reject same-edition duplicates. For other editions test Keep both, targeted Replace in place, Undo and Cancel with multiple candidates.
+- **R10 · 05** Log repeat listens and past dates, set half-star ratings, like independently, write and edit reviews, and inspect the date-ordered diary and personal history. Test late-evening entries and backdating. Separate intentional same-day repeats from retries. Deleting a listen preserves the review and current rating.
 - **R11 · 04/05** Choose a Top 5 independently of up to five records in rotation. A release note is visible only to its owner.
 - **R24 · 05** Search within a collection, list or discography. Configure queue insertion, move to either end, show upcoming releases on a timeline and browse by availability. Keep the originating review, list, profile or recommendation private.
 - **R25 · 05** Tag saved releases before listening, plus logs, reviews, lists, artists and labels. Browse tags. Recover a draft with text, date, rating, tags and standout picks intact.
 - **R16 · 05/06** Like and rate tracks separately from albums. Show duration, eligible mean and count. Filter profile feedback by year, rating and likes. Rank standouts per entry and explain community picks with minimum support and a breakdown.
-- **R17 · 05/06** Keep edition title, date and art with an edition review. Offer alternate art on personal posts and lists. Reconcile track picks when switching editions and blur sensitive covers by default where appropriate.
+- **R17 · 05/06** Keep edition title, date and art with an edition review. Offer alternate art on personal posts and lists. Reconcile track picks when switching editions and blur sensitive covers by default where appropriate. Edit the one album review in place across editions. Preserve links and interactions. Test a 4★ main score, 5★ deluxe override, main edit, inheritance, override removal and just one eligible main vote.
 
 ### Playback and discovery
 

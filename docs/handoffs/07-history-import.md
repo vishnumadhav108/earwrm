@@ -105,7 +105,9 @@ Pure portable TypeScript groups locally. Keep only distinct track names, service
 ## 07d: Ratings import (CSV)
 - A CSV of album, artist, rating and an optional date, with column mapping. It can come from another diary app's export, where that app's terms allow the user to take their data.
 - Build a reusable album matcher here. Later, 07b reuses it for album matches and adds session-specific evidence. Ambiguous rows stay unresolved for the user to pick.
-- A row without a date sets the current rating only. A row with a date also proposes a diary entry on that date. Nothing is written until the user confirms.
+- A row without a date sets the current rating only. Only an explicit listen with a known date proposes a diary entry. A rating timestamp is not a listen. Nothing is written until the user confirms.
 - Imported ratings are private by default, tagged by batch, and undone per batch. Ratings the user later changed survive the undo.
 - **Tests:** unit: the parser and the mapping. pgTAP: confirm and undo. E2E: upload a sample, resolve one ambiguous row, confirm, undo.
 - Cover the archive formats, pasted lists and selective exports in ROADMAP R35–R37. Confirm mappings and ambiguity, preserve manual edits, undo batches and test round trips. Do not infer a listen from ownership.
+
+**D47 verification.** Import typed facts independently. A date alone is insufficient evidence of listening. Only confirmed listen proposals create events. Preserve local dates, repeated events and precise edition context. Never replace an authored review or collapse ambiguous versions automatically. Reconcile stable IDs and test batch replay, conflict and undo without losing later edits.

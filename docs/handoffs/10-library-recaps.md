@@ -71,3 +71,5 @@ Delete anything you don't want before running this.
 - **pgTAP:** every stats function, with expected numbers from fixed seed data; timezone edge cases (11pm Sunday in Chicago); recap generation is idempotent; recap numbers match Library.
 - **Unit:** range math, DST, hottest-take ranking.
 - **E2E:** each Library section in demo mode; click through the full yearly story; export the image; `/recap/<id>` signed out, with public and with private visibility.
+
+**D47 verification.** Count distinct intentional listens by local date including same-day repeats. Test first/latest, rediscovery, monthly and annual results after backdating and deletion. Count reviews by ID once and current stars by album or recording once. Keep historical snapshots separate. Never multiply counts through placement or edition joins.
