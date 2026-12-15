@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  stagingCliEnv,
   appliedFromList,
   checkBootstrap,
   checkConsistency,
@@ -143,4 +144,17 @@ describe("classification", () => {
   ])("classifies CLI output as %s", (kind, text) => {
     expect(classifyCliError(text)).toBe(kind);
   });
+});
+
+it("gives the staging CLI only the required environment", () => {
+  const allowed = {
+    PATH: "bin",
+    HOME: "home",
+    TMPDIR: "tmp",
+    CI: "true",
+    SUPABASE_ACCESS_TOKEN: "staging-only",
+    STAGING_PROJECT_REF: "stage",
+    PRODUCTION_PROJECT_REF: "prod",
+  };
+  expect(stagingCliEnv({ ...allowed, APP_TOKEN: "app", GITHUB_TOKEN: "actions", UNRELATED: "omit" })).toEqual(allowed);
 });

@@ -8,6 +8,11 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     ignore:
+      # CLI upgrades require matching target guard and flag checks.
+      - dependency-name: supabase
+      # Review TypeScript majors together with framework and tooling compatibility.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
       # Node types must match the runtime, which is pinned to Node 24 (.nvmrc,
       # engines, Vercel). Allow updates up to 24.x; skip 25+ until the runtime moves.
       - dependency-name: "@types/node"

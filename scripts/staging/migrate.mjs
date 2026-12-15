@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 import { parseLsTree } from "../preview-guard-core.mjs";
 import { diffSnapshots } from "../db/verify-migrations.mjs";
 import {
+  stagingCliEnv,
   appliedFromList,
   checkBootstrap,
   checkConsistency,
@@ -102,7 +103,7 @@ function cli(args, { input } = {}) {
     cwd: root,
     encoding: "utf8",
     input,
-    env: { ...process.env, STAGING_PROJECT_REF: REF, PRODUCTION_PROJECT_REF: PROD },
+    env: stagingCliEnv(process.env),
   });
   const output = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
   return { ok: res.status === 0, stdout: res.stdout ?? "", output };
