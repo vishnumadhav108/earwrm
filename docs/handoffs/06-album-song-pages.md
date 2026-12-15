@@ -30,7 +30,7 @@ Build the sections in the order given in ARCHITECTURE §5.
 - **Following:** up to 10 avatars of people you follow, each with their latest rating. Tapping one opens their review if they wrote one. Also show "N people you follow have it queued". Until handoff 09 adds follows, this section stays hidden.
 - **Your history:** dates, optional logged stars, repeats, first and most recent listen and count. Plot a line for two or more rated logs. Display the current rating and one review snippet independently, even without listens.
 - **Tracklist:** number, title, length, an average-stars chip (one eligible current rating per user per recording under D47) and your own stars. Tapping a row opens `/song/[mbid]`. Long-pressing quick-rates it.
-- **Reviews:** tabs for Popular (by likes), Recent and Following, each paginated. Reviews marked "contains spoilers" are blurred until tapped. Each review gets its own permalink by review UUID, independent of any entry.
+- **Reviews:** tabs for Popular (by likes), Recent and Following, each paginated. Reviews marked "contains spoilers" are blurred until tapped. Each review gets its own permalink by stable review identity, independent of any entry. Confirm the proposed UUID route in 03.
 - **Lists:** popular public lists that include this album, ranked by likes. This section turns on after handoff 08.
 - **Layout:** follow DESIGN.md: the blurred backdrop header, the title in Geist Serif, numbers in Geist Mono, and two columns on desktop.
 - **SEO:** server-rendered public data, plus an OG image showing the cover, title and earwrm average, in the same dark style with the title in Geist Serif.

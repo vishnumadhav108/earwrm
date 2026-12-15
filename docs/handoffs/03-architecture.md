@@ -30,10 +30,10 @@ Right now the whole app is one page. `AppShell` keeps a stack of overlays in Rea
    - `/settings` and `/search`
    - The tab bar and segments become links. The back button works. Scroll position is restored when going back to a tab.
    - Sheets and dialogs (action sheet, confirmations, "pick lists") stay as overlays, but closing them with the back button works on mobile.
-   - The rate and edit-log screen can be `/album/[mbid]/log`, or a sheet. Pick one and explain why in the plan.
+   - Keep rating alone independent from logging. The explicit combined action and edit-log screen can be `/album/[mbid]/log`, or a sheet. Pick one and explain why in the plan.
    - Demo mode keeps working under `/demo/...` with the same routes. Pick the cleanest mechanism (a route segment, or a cookie plus provider) and explain it in the plan.
 2. **Data layer (`src/data/`):**
-   - Add TanStack Query. Make one module per domain: `entries`, `queue`, `lists`, `favorites`, `likes`, `releases`, `profile` and `settings`. Each exports typed query hooks and mutation hooks with optimistic updates that (a) run one at a time per resource, in the order the user made them, (b) roll back by refetching that resource, never by restoring an older snapshot, and (c) do any write that touches two tables in one SQL function, so it can't half-succeed (changed 2026-11-16, audit A-005), including the release-FK wait (`ensureRelease`) and the error dialog.
+   - Add TanStack Query. Make one module per domain: `entries`, `reviews`, `ratings`, `queue`, `lists`, `favorites`, `likes`, `releases`, `profile` and `settings`. Each exports typed query hooks and mutation hooks with optimistic updates that (a) run one at a time per resource, in the order the user made them, (b) roll back by refetching that resource, never by restoring an older snapshot, and (c) do any write that touches two tables in one SQL function, so it can't half-succeed (changed 2026-11-16, audit A-005), including the release-FK wait (`ensureRelease`) and the error dialog.
    - Demo mode becomes an alternative adapter behind the same interface (in-memory), not `if (demo)` branches spread through the code.
    - Remove `src/lib/store.tsx` once nothing uses it.
    - Components never import Supabase.

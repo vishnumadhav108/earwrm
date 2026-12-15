@@ -42,7 +42,7 @@ src/
   app/
     (app)/                  signed-in shell: home, diary, queue, library, discover, people, settings/import
     album/[mbid]/  song/[mbid]/  artist/[mbid]/
-    list/[id]/  u/[username]/  u/[username]/entry/[id]/  recap/[id]/
+    list/[id]/  u/[username]/  u/[username]/entry/[id]/  u/[username]/review/[id]/ (proposed)  recap/[id]/
     api/
   features/<feature>/       diary, album, song, import, lists, social, library, recaps, discover, profile, search
   data/                     typed queries and mutations; the only code that talks to Supabase
@@ -71,7 +71,7 @@ Prove the shared typed core after D35 approval. Keep platform adapters separate 
 
 **Diary and ratings (05)**
 - D47 conceptual boundaries for review. Keep target identity separate from edition context. Rehearse collisions before constraints. Preserve legacy values, provenance and redirects, including unresolved variants.
-- Diary events carry a retry-safe UUID, owner, album or recording, optional exact edition and placement, local listened_on, optional historical star snapshot, repeat marker, tags, source, server creation, update and deletion metadata. Never derive current ratings or reviews from event order.
+- Diary events carry a retry-safe UUID, owner, album or recording, optional exact edition and placement, local listened_on, optional historical star snapshot, derived repeat marker, optional annotation, tags, source, server creation, update and deletion metadata. Never derive current ratings or reviews from event order.
 - `ratings(user_id, target_type, target_id, rating, updated_at)`: your current rating, primary key on the first three columns. The rules for how it interacts with entries are in handoff 05. Public aggregates count only public current ratings (D19).
 - `interaction_events(user_id, kind, target, surface, rec_id, model_version, visibility_at_write, created_at)`: from 05 after notice and eligibility approval. Open starts at 11. `rec_decisions(decision_id, user_id, slot, eligible_candidates, chosen, probability, conditional_probs, policy_version, decided_at)` and `rec_impressions(impression_id, decision_id, user_id, target, shelf, position, surface, model_version, policy, propensity, shown_at)`: impressions at 11, decisions at 12a
 - Keep favorite_tracks by user, edition and placement. Store an optional edition override independently of the main rating. Compute inheritance on read. A primary album review owns its UUID, author, album, optional edition, text, spoilers, tags, visibility, edit and moderation state. Enforce one active review per author and album.
@@ -143,7 +143,7 @@ Prove the shared typed core after D35 approval. Keep platform adapters separate 
 
 (Videos are postponed. See ROADMAP.)
 
-The **song page** has the same sections, scoped to the song. Its header shows which album it's from (with a link). Song pages have no tracklist section.
+The **song page** has the same sections, scoped to one recording. Link back to the source edition and list other known appearances. Song pages have no tracklist section.
 
 ## 6. Enrichment pipeline (D7)
 ```

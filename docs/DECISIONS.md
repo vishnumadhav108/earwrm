@@ -8,13 +8,13 @@ Added 2026-11-16 (plan review, Q21). This index is the only part of this file th
 
 | Entry | Status |
 |---|---|
-| D1–D8 | D4 and D5 extended by D43. Others accepted |
+| D1–D8 | D47 supersedes entry-owned album reviews in D3 and clarifies D4–6 and D43. Other provisions retained |
 | D9 | Accepted, as revised by D21 |
-| D10–D12 | Accepted |
+| D10–D12 | Accepted. D47 extends D12 with independent review links |
 | D13 | Accepted, clarified by D35 |
 | D14, D15 | Accepted |
 | D16 | Accepted. Its first rule is revised by D37 |
-| D17–D20 | Accepted, D20 extended by D43 |
+| D17–D20 | D17–19 retained. D47 supersedes D20 entry-based review permalinks. Preserve legacy URLs |
 | D21 | Accepted. Its session and raw-row bullets are revised by D37 |
 | D22 | Accepted. One sentence replaced by D27 |
 | D23 | Historical. Superseded by D25, D26 and D27, except its explanation row |
@@ -26,9 +26,11 @@ Added 2026-11-16 (plan review, Q21). This index is the only part of this file th
 | D29, D30 | Accepted |
 | D31 | Accepted, refined by D41 |
 | D32 | Accepted |
-| D33–D41 | November record. Apply D42–46 for December changes |
-| D42–D46 | D42 replaces timing and spending in D38/40. D43 is historical where superseded by D47. D44 overrides D25/27 training and notice, D45 revises D39, D46 updates D34/37 scheduling. |
+| D33–D41 | November record. Apply D42–47 for December changes |
+| D42–D46 | D42 replaces timing and spending in D38/40. D43 placement stars are superseded. D47 requires one shared recording rating across all placements. D44 overrides D25/27 training and notice, D45 revises D39, D46 updates D34/37 scheduling. |
 | D47 | Current. Supersedes conflicting D3–6, D20 and D43 rules on placements, reviews, listening and edition behavior. |
+
+**Read D47 before D3, D12, D20 or D43.** Earlier wording is retained verbatim for history. The recording owns shared stars and the album review has an independent identity.
 
 **Implementation notes that sit inside decisions:** D20's pointers to handoff 05 and `IDENTITIES.md`; D21's queue metrics; D27 § 10–12; D28 "Implementation rules"; D29's detection job.
 
@@ -321,7 +323,7 @@ iPhone, Android and the website use the backend the same way. The rules live in 
 **D42. Delivery and cost gates.** *(2026-12-11. Revises D33, D38, D40 and AM-41–43.)*
 Three first-class clients share one backend. Build the founder's daily web loop first (1A), invite friends after the 1B gates, cover the December baseline in milestone 2 and go beyond it in milestone 3. Native v1 and Android release are tracks, not product milestone numbers. Prove one shared flow on iOS and Android early after the client contract. Retain the shared Expo codebase, iPhone-first distribution and email, Apple and Google sign-in plan. Full app work can overlap web work after the core loop and follows. S-1 remains separate. No spend without specific approval, even at a named gate. If a gate needs paid infrastructure, keep it closed. Never trade away recovery, accessibility, integrity, privacy or moderation for speed.
 
-**D43. Catalog and intentional actions.** [Historical wording, superseded by D47 for recording ratings and review identity.] *(2026-12-11. Extends D4, D5 and D20.)*
+**D43. Catalog and intentional actions.** *(2026-12-11. Extends D4, D5 and D20.)*
 An album has stable internal identity and a release-group mapping. Preserve the exact edition when known. Track feedback belongs to an edition placement (including disc and position) linked to a recording. A single and LP can have different feedback for the same recording. Independent song feedback stays recording-based. One current vote per user per album. Preserve picks, editions and history across merges. Confirm the identity contract before dependent routes, architecture or schema work. Ratings, likes, queue, rotation and favorites are independent. Only an explicit listen or confirmed import creates a dated entry.
 
 **D44. Recommendation controls and eligibility.** *(2026-12-11. Supersedes D25's no-settings rule and conflicting D26/D27 provisions, especially D27 §§1–2, 6–7, 11–12.)*

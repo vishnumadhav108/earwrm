@@ -106,7 +106,7 @@ These are the current values, renamed to meaning-based tokens. The 40-step alpha
 ## Accessibility
 - Test with real content: two-line album titles, long artist credits, half-star input, keyboard-only navigation and **200% zoom**, on a real album page.
 - Geist Serif at 20 px is the *minimum*. In dense layouts (rows, cards), long titles can fall back to Geist Sans 600.
-- Quick-log (long-press) and drag-to-reorder need visible, keyboard-reachable alternatives (a menu, or arrow keys with a move up/down control).
+- Log and Rate (explicit shortcut, also available on long-press) and drag-to-reorder need visible, keyboard-reachable alternatives (a menu, or arrow keys with a move up/down control).
 - Visible focus rings (2 px, `accent-lt`).
 - Hit targets at least 44 px on touch.
 - Every icon button gets an `aria-label`.

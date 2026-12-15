@@ -64,4 +64,4 @@
 - **Unit:** release-window math (time zones, the Release Day calendar date vs the Release Weekend 48 h window, partial dates excluded), each badge rule, the label wording.
 - **pgTAP:** badge visibility follows the entry; recompute after a date correction; the unique constraint; hidden badges stay hidden everywhere.
 - **Integration (13c):** mocked Last.fm and ListenBrainz responses including revoked access, entitlement and unavailable-provider states. Only windowed requests are made, and no raw scrobbles are left afterward.
-- **E2E:** log on release day → badge appears on the review; import with a release-day session → "played" badge; optional listening integration card → skip → everything still works.
+- **E2E:** log on release day → badge appears on the profile without creating a review → show it on an independently authored review only when both objects are visible; import with a release-day session → "played" badge; optional listening integration card → skip → everything still works.
