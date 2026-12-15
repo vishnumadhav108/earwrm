@@ -33,7 +33,12 @@ Already in use. earwrm links covers from `coverartarchive.org` (`src/lib/cover.t
 - **Verified (through a mirror of the property page):** property **P444 "review score"** is "review score received by a creative work". [mirror](https://citygraph.abudhabi.nyu.edu/wiki/Property:P444)
 - **Reported, not checked by me:** P447 "review score by" names who gave the score. **Unverified:** how many albums people actually log have P444 data. Handoff 06d samples at least 100 albums and only ships scores if coverage is meaningful.
 - **What this means:** critic scores like "Pitchfork 9.0" come from Wikidata P444 where it exists. earwrm shows the score, the publication name and a link out to the review. **It never copies review text.**
-- Wikipedia lead sentences are already used for the release blurb. Wikipedia text is CC BY-SA, so add a "From Wikipedia" credit and link to the article.
+- **Verified (read 2026-12-11):** Wikipedia article text can be reused under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0), subject to article-specific exceptions. [Wikipedia:Copyrights](https://en.wikipedia.org/wiki/Wikipedia:Copyrights) § "Reusers' rights and obligations → Re-use of text" asks reusers for:
+  - **Attribution:** a hyperlink to the page being reused.
+  - **Indicate changes:** say in a reasonable fashion that the original was modified.
+  - **Licensing notice:** state that the work is released under CC BY-SA and link the licence text. The page names `https://creativecommons.org/licenses/by-sa/4.0/` as a suitable URL.
+- **What this means:** Wikipedia lead sentences are used for the release blurb. The release screen shows the sentence with **"From Wikipedia · CC BY-SA 4.0 · Excerpt"** directly under it. "From Wikipedia" links to the article the text was read from, and "CC BY-SA 4.0" links to the licence, each as its own link. The note reads "Excerpt, shortened" when the sentence had to be cut short (`blurbSource.modified`). The article URL is built from the title we read, never from a URL in the upstream response. **A blurb with no source is not rendered** (`creditedBlurb` in `src/lib/types.ts`). Handoff 06b will store source, licence and the modified flag with each blurb. Keep the same credit when it does.
+- **Not covered:** images on Wikipedia carry their own licences, and earwrm does not use them. No author list is shown: the page offers a hyperlink to the article as an alternative to one.
 
 ## CritiqueBrainz (review links)
 - **Verified:** `GET /review/?entity_id=&entity_type=release_group` returns reviews, with `source` and `source_url` and a **license per review** (the documented example is CC BY-NC-SA 3.0). [API](https://critiquebrainz.readthedocs.io/api/endpoints.html)

@@ -33,6 +33,17 @@ export const RELEASES = [
   },
 ] as const;
 
+/**
+ * Only the first release has a Wikipedia source. The second still carries blurb text
+ * with no source, to prove the screen drops a blurb it cannot credit.
+ */
+export const WIKIPEDIA_SOURCE = {
+  title: "E2E Test Album",
+  url: "https://en.wikipedia.org/wiki/E2E_Test_Album",
+  modified: false,
+} as const;
+export const BLURB = "A release used by tests.";
+
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
 export const test = base.extend<{ outsideRequests: string[] }>({
@@ -51,7 +62,13 @@ export const test = base.extend<{ outsideRequests: string[] }>({
         const r = RELEASES.find((x) => x.id === id) ?? RELEASES[0];
         return route.fulfill({
           json: {
-            release: { ...r, label: "Fixture Records", blurb: "A release used by tests.", tracks: ["One", "Two"] },
+            release: {
+              ...r,
+              label: "Fixture Records",
+              blurb: BLURB,
+              blurbSource: r.id === RELEASES[0].id ? WIKIPEDIA_SOURCE : null,
+              tracks: ["One", "Two"],
+            },
           },
         });
       });
