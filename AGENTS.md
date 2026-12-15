@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## earwrm session start
+
+Read docs/CONVENTIONS.md for shared engineering rules, then the latest entry in docs/PROGRESS.md, docs/README.md for run order and your assigned handoff. These rules apply to both providers.

@@ -2,7 +2,7 @@
 
 **earwrm is Letterboxd for music.** You log albums and songs, rate them, write reviews, build lists, and follow people with good taste. Everything in it is something a user chose to log, so there's no automatic listening tracking. People who want to can upload their listening history once to fill their diary right away (handoff 07).
 
-Copy this folder into the repo as `docs/`. Claude Code works from these files.
+Both providers start with AGENTS.md and docs/CONVENTIONS.md.
 
 | File | What it's for |
 |---|---|
@@ -12,9 +12,9 @@ Copy this folder into the repo as `docs/`. Claude Code works from these files.
 | `DESIGN.md` | The visual system: clean and dark, Geist Serif display with Geist Sans and Mono, tokens, layout, components. Inspired by the current app, Vercel and Letterboxd |
 | `RECOMMENDATIONS.md` | The recommendation engine: data sources and licenses, privacy rules, the taste profile, candidates → ranking → re-ranking, evaluation |
 | `COSTS.md` | Billing safety: free-plan rules, spend caps, which add-ons bill even with the cap on, design choices that keep usage low, staying portable |
-| `CONVENTIONS.md` | Coding, testing and PR rules. Handoff 01 copies it into `CLAUDE.md` |
+| `CONVENTIONS.md` | Shared engineering, testing and PR rules |
 | `ROADMAP.md` | What comes after these handoffs |
-| `handoffs/` | One file per Claude Code session, in order |
+| `handoffs/` | Scoped engineering assignments and dependencies |
 | `audits/` | The 2026-11-16 audit and its handoffs, AUD-01 to AUD-08 |
 
 ## Order
@@ -23,6 +23,7 @@ Copy this folder into the repo as `docs/`. Claude Code works from these files.
 |---|---|---|
 | 00 | Windows setup | – |
 | 01 | Foundations: tests, CI, migrations, environments | 00 |
+| 01b | Shared engineering workflow | 01 A–D1 |
 | 02a | Bug fixes from the review: database and security (migration-only) | 01b, AUD-08 |
 | 02b | Bug fixes from the review: store correctness | 02a applied in production |
 | 02c | Bug fixes from the review: auth flows | 02b |
@@ -43,7 +44,7 @@ Handoff 02 was split into 02a–02d on 2026-11-16; `handoffs/02-bug-fixes.md` is
 
 ## Run order from here
 
-Updated 2026-11-16, after the audit (`audits/AUDIT_2026-11-16.md`). Where this table and the audit's § 1 differ, this table wins. Update the Status column in the PR that completes a step.
+Updated 2026-12-11, after the audit (`audits/AUDIT_2026-11-16.md`). Where this table and the audit's § 1 differ, this table wins. Update the Status column in the PR that completes a step.
 
 - **F-n** are founder actions: Vishnu does them by hand.
 - **AUD-nn** are audit handoffs in `audits/handoffs/`.
@@ -58,13 +59,13 @@ Updated 2026-11-16, after the audit (`audits/AUDIT_2026-11-16.md`). Where this t
 | 6 | F-4: Preview environment variables and deployments | Done 2026-11-16. Supabase variables are Production-only; all Preview deployments were deleted |
 | 7 | F-5: rotate the Supabase service-role key | Open, to plan. The key was available to preview builds until 2026-11-16 |
 | 8 | AUD-07: approved handoff amendments and the split of 02 | Done (the PR that added this table) |
+| 8a | 01b shared workflow | Approved alongside AUD-06. Requires 01 A–D1 |
 | 9 | AUD-03 CI and tooling guardrails · AUD-04 preview guard target check · AUD-05 Wikipedia attribution · AUD-06 docs drift | Next. Independent of each other, so they can run in parallel |
 | 10 | 01 PR D2: backup routine, restore drill, Sentry, billing docs, SMTP choice | Waiting. Choose the SMTP provider here, but don't enable it in production until AUD-01, AUD-02 and AUD-08 are applied there |
 | 11 | Staging setup checklist (`STAGING.md`, Vishnu) | Waiting on AUD-03, AUD-04 and D2 |
-| 12 | 01b Harness | Waiting on D2 |
-| 13 | AUD-01 sign-up username collision → AUD-02 `releases` input constraints → AUD-08 server-only catalog writes | Waiting. Each production step needs a fresh backup first. AUD-01 may be pulled forward if sign-ups matter sooner |
-| 14 | 02a → 02b → 02c → 02d | Waiting on 01b and AUD-08 |
-| 15 | 03 → … → 13 | Waiting. Order as in the table above, decision gates as below |
+| 12 | AUD-01 sign-up username collision → AUD-02 `releases` input constraints → AUD-08 server-only catalog writes | Waiting. Each production step needs a fresh backup first. AUD-01 may be pulled forward if sign-ups matter sooner |
+| 13 | 02a → 02b → 02c → 02d | Waiting on 01b and AUD-08 |
+| 14 | 03 → … → 13 | Waiting. Order as in the table above, decision gates as below |
 
 **Decision gates (stop and confirm with Vishnu):**
 - Before 03: `docs/IDENTITIES.md` (catalog IDs and stable links).
@@ -73,7 +74,10 @@ Updated 2026-11-16, after the audit (`audits/AUDIT_2026-11-16.md`). Where this t
 - Before 07: `docs/IMPORT-CONTRACT.md` built from real redacted fixtures.
 - Before 12: the data-volume check.
 
-Use one branch per handoff, but split it into several PRs wherever parts deserve separate review. Merge all of a handoff's PRs before starting the next one in a fresh session.
+Use one branch per handoff. Independent assignments may proceed concurrently under CONVENTIONS. Merge prerequisites before dependent integration.
 
 ## Starting a session
-> Read docs/handoffs/NN-<name>.md, docs/ARCHITECTURE.md and CLAUDE.md. Use plan mode and show me the plan before writing code. Don't change anything outside the handoff's scope without asking.
+
+Start a fresh session (or `/clear`) for each handoff.
+
+> Read AGENTS.md, docs/CONVENTIONS.md, the latest entry in docs/PROGRESS.md, the run order, the assigned handoff and relevant sections of docs/ARCHITECTURE.md. Check recent history. State the plan before coding and stay within the approved scope.
