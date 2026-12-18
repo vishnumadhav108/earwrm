@@ -14,15 +14,15 @@ insert into auth.users (id, email, aud, role) values
   ('22222222-2222-4222-8222-222222222222', 'rls-b@earwrm.test', 'authenticated', 'authenticated');
 -- on_auth_user_created has created both profiles.
 insert into public.releases (id, title, artist, type, initials, c1, c2) values
-  ('rel-1', 'Release One', 'Artist', 'Album', 'RO', '#111111', '#222222'),
-  ('rel-2', 'Release Two', 'Artist', 'Album', 'RT', '#111111', '#222222');
+  ('fb000000-0000-4000-8000-000000000001', 'Release One', 'Artist', 'Album', 'RO', '#111111', '#222222'),
+  ('fb000000-0000-4000-8000-000000000002', 'Release Two', 'Artist', 'Album', 'RT', '#111111', '#222222');
 -- B owns one row in every per-user table.
-insert into public.entries (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'rel-1');
-insert into public.queue (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'rel-1');
-insert into public.likes (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'rel-1');
-insert into public.favorites (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'rel-1');
+insert into public.entries (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'fb000000-0000-4000-8000-000000000001');
+insert into public.queue (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'fb000000-0000-4000-8000-000000000001');
+insert into public.likes (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'fb000000-0000-4000-8000-000000000001');
+insert into public.favorites (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'fb000000-0000-4000-8000-000000000001');
 insert into public.lists (id, user_id, name) values ('bbbbbbbb-0000-4000-8000-00000000000b', '22222222-2222-4222-8222-222222222222', 'B list');
-insert into public.list_items (list_id, release_id) values ('bbbbbbbb-0000-4000-8000-00000000000b', 'rel-1');
+insert into public.list_items (list_id, release_id) values ('bbbbbbbb-0000-4000-8000-00000000000b', 'fb000000-0000-4000-8000-000000000001');
 -- A owns a list to put items in.
 insert into public.lists (id, user_id, name) values ('aaaaaaaa-0000-4000-8000-00000000000a', '11111111-1111-4111-8111-111111111111', 'A list');
 
@@ -31,50 +31,50 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 
 -- entries
-select lives_ok($$ insert into public.entries (user_id, release_id, rating, review) values ('11111111-1111-4111-8111-111111111111', 'rel-1', 4, 'mine') $$, 'entries: A can insert own row');
+select lives_ok($$ insert into public.entries (user_id, release_id, rating, review) values ('11111111-1111-4111-8111-111111111111', 'fb000000-0000-4000-8000-000000000001', 4, 'mine') $$, 'entries: A can insert own row');
 select is((select count(*)::int from public.entries where user_id = '11111111-1111-4111-8111-111111111111'), 1, 'entries: A can read own row');
 select lives_ok($$ update public.entries set rating = 3 where user_id = '11111111-1111-4111-8111-111111111111' $$, 'entries: A can update own row');
 select is((select rating::text from public.entries where user_id = '11111111-1111-4111-8111-111111111111'), '3.0', 'entries: the update took effect');
 select is_empty($$ select 1 from public.entries where user_id = '22222222-2222-4222-8222-222222222222' $$, 'entries: A cannot read B''s rows');
 select is_empty($$ update public.entries set rating = 1 where user_id = '22222222-2222-4222-8222-222222222222' returning 1 $$, 'entries: A cannot update B''s rows');
 select is_empty($$ delete from public.entries where user_id = '22222222-2222-4222-8222-222222222222' returning 1 $$, 'entries: A cannot delete B''s rows');
-select throws_ok($$ insert into public.entries (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'rel-2') $$, '42501', null, 'entries: A cannot insert a row owned by B');
+select throws_ok($$ insert into public.entries (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'fb000000-0000-4000-8000-000000000002') $$, '42501', null, 'entries: A cannot insert a row owned by B');
 select lives_ok($$ delete from public.entries where user_id = '11111111-1111-4111-8111-111111111111' $$, 'entries: A can delete own row');
 select is((select count(*)::int from public.entries where user_id = '11111111-1111-4111-8111-111111111111'), 0, 'entries: the delete took effect');
 
 -- queue
-select lives_ok($$ insert into public.queue (user_id, release_id, position) values ('11111111-1111-4111-8111-111111111111', 'rel-1', 0) $$, 'queue: A can insert own row');
+select lives_ok($$ insert into public.queue (user_id, release_id, position) values ('11111111-1111-4111-8111-111111111111', 'fb000000-0000-4000-8000-000000000001', 0) $$, 'queue: A can insert own row');
 select is((select count(*)::int from public.queue where user_id = '11111111-1111-4111-8111-111111111111'), 1, 'queue: A can read own row');
 select lives_ok($$ update public.queue set position = 5 where user_id = '11111111-1111-4111-8111-111111111111' $$, 'queue: A can update own row');
 select is((select position::text from public.queue where user_id = '11111111-1111-4111-8111-111111111111'), '5', 'queue: the update took effect');
 select is_empty($$ select 1 from public.queue where user_id = '22222222-2222-4222-8222-222222222222' $$, 'queue: A cannot read B''s rows');
 select is_empty($$ update public.queue set position = 9 where user_id = '22222222-2222-4222-8222-222222222222' returning 1 $$, 'queue: A cannot update B''s rows');
 select is_empty($$ delete from public.queue where user_id = '22222222-2222-4222-8222-222222222222' returning 1 $$, 'queue: A cannot delete B''s rows');
-select throws_ok($$ insert into public.queue (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'rel-2') $$, '42501', null, 'queue: A cannot insert a row owned by B');
+select throws_ok($$ insert into public.queue (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'fb000000-0000-4000-8000-000000000002') $$, '42501', null, 'queue: A cannot insert a row owned by B');
 select lives_ok($$ delete from public.queue where user_id = '11111111-1111-4111-8111-111111111111' $$, 'queue: A can delete own row');
 select is((select count(*)::int from public.queue where user_id = '11111111-1111-4111-8111-111111111111'), 0, 'queue: the delete took effect');
 
 -- likes
-select lives_ok($$ insert into public.likes (user_id, release_id) values ('11111111-1111-4111-8111-111111111111', 'rel-1') $$, 'likes: A can insert own row');
+select lives_ok($$ insert into public.likes (user_id, release_id) values ('11111111-1111-4111-8111-111111111111', 'fb000000-0000-4000-8000-000000000001') $$, 'likes: A can insert own row');
 select is((select count(*)::int from public.likes where user_id = '11111111-1111-4111-8111-111111111111'), 1, 'likes: A can read own row');
-select lives_ok($$ update public.likes set release_id = 'rel-2' where user_id = '11111111-1111-4111-8111-111111111111' $$, 'likes: A can update own row');
-select is((select release_id from public.likes where user_id = '11111111-1111-4111-8111-111111111111'), 'rel-2', 'likes: the update took effect');
+select lives_ok($$ update public.likes set release_id = 'fb000000-0000-4000-8000-000000000002' where user_id = '11111111-1111-4111-8111-111111111111' $$, 'likes: A can update own row');
+select is((select release_id from public.likes where user_id = '11111111-1111-4111-8111-111111111111'), 'fb000000-0000-4000-8000-000000000002', 'likes: the update took effect');
 select is_empty($$ select 1 from public.likes where user_id = '22222222-2222-4222-8222-222222222222' $$, 'likes: A cannot read B''s rows');
-select is_empty($$ update public.likes set release_id = 'rel-2' where user_id = '22222222-2222-4222-8222-222222222222' returning 1 $$, 'likes: A cannot update B''s rows');
+select is_empty($$ update public.likes set release_id = 'fb000000-0000-4000-8000-000000000002' where user_id = '22222222-2222-4222-8222-222222222222' returning 1 $$, 'likes: A cannot update B''s rows');
 select is_empty($$ delete from public.likes where user_id = '22222222-2222-4222-8222-222222222222' returning 1 $$, 'likes: A cannot delete B''s rows');
-select throws_ok($$ insert into public.likes (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'rel-2') $$, '42501', null, 'likes: A cannot insert a row owned by B');
+select throws_ok($$ insert into public.likes (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'fb000000-0000-4000-8000-000000000002') $$, '42501', null, 'likes: A cannot insert a row owned by B');
 select lives_ok($$ delete from public.likes where user_id = '11111111-1111-4111-8111-111111111111' $$, 'likes: A can delete own row');
 select is((select count(*)::int from public.likes where user_id = '11111111-1111-4111-8111-111111111111'), 0, 'likes: the delete took effect');
 
 -- favorites
-select lives_ok($$ insert into public.favorites (user_id, release_id, position) values ('11111111-1111-4111-8111-111111111111', 'rel-1', 0) $$, 'favorites: A can insert own row');
+select lives_ok($$ insert into public.favorites (user_id, release_id, position) values ('11111111-1111-4111-8111-111111111111', 'fb000000-0000-4000-8000-000000000001', 0) $$, 'favorites: A can insert own row');
 select is((select count(*)::int from public.favorites where user_id = '11111111-1111-4111-8111-111111111111'), 1, 'favorites: A can read own row');
 select lives_ok($$ update public.favorites set position = 5 where user_id = '11111111-1111-4111-8111-111111111111' $$, 'favorites: A can update own row');
 select is((select position::text from public.favorites where user_id = '11111111-1111-4111-8111-111111111111'), '5', 'favorites: the update took effect');
 select is_empty($$ select 1 from public.favorites where user_id = '22222222-2222-4222-8222-222222222222' $$, 'favorites: A cannot read B''s rows');
 select is_empty($$ update public.favorites set position = 9 where user_id = '22222222-2222-4222-8222-222222222222' returning 1 $$, 'favorites: A cannot update B''s rows');
 select is_empty($$ delete from public.favorites where user_id = '22222222-2222-4222-8222-222222222222' returning 1 $$, 'favorites: A cannot delete B''s rows');
-select throws_ok($$ insert into public.favorites (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'rel-2') $$, '42501', null, 'favorites: A cannot insert a row owned by B');
+select throws_ok($$ insert into public.favorites (user_id, release_id) values ('22222222-2222-4222-8222-222222222222', 'fb000000-0000-4000-8000-000000000002') $$, '42501', null, 'favorites: A cannot insert a row owned by B');
 select lives_ok($$ delete from public.favorites where user_id = '11111111-1111-4111-8111-111111111111' $$, 'favorites: A can delete own row');
 select is((select count(*)::int from public.favorites where user_id = '11111111-1111-4111-8111-111111111111'), 0, 'favorites: the delete took effect');
 
@@ -91,14 +91,14 @@ select lives_ok($$ delete from public.lists where id = 'aaaaaaaa-0000-4000-8000-
 select is((select count(*)::int from public.lists where id = 'aaaaaaaa-0000-4000-8000-0000000000a2'), 0, 'lists: the delete took effect');
 
 -- list_items
-select lives_ok($$ insert into public.list_items (list_id, release_id, position) values ('aaaaaaaa-0000-4000-8000-00000000000a', 'rel-1', 0) $$, 'list_items: A can insert own row');
+select lives_ok($$ insert into public.list_items (list_id, release_id, position) values ('aaaaaaaa-0000-4000-8000-00000000000a', 'fb000000-0000-4000-8000-000000000001', 0) $$, 'list_items: A can insert own row');
 select is((select count(*)::int from public.list_items where list_id = 'aaaaaaaa-0000-4000-8000-00000000000a'), 1, 'list_items: A can read own row');
 select lives_ok($$ update public.list_items set position = 5 where list_id = 'aaaaaaaa-0000-4000-8000-00000000000a' $$, 'list_items: A can update own row');
 select is((select position::text from public.list_items where list_id = 'aaaaaaaa-0000-4000-8000-00000000000a'), '5', 'list_items: the update took effect');
 select is_empty($$ select 1 from public.list_items where list_id = 'bbbbbbbb-0000-4000-8000-00000000000b' $$, 'list_items: A cannot read B''s rows');
 select is_empty($$ update public.list_items set position = 9 where list_id = 'bbbbbbbb-0000-4000-8000-00000000000b' returning 1 $$, 'list_items: A cannot update B''s rows');
 select is_empty($$ delete from public.list_items where list_id = 'bbbbbbbb-0000-4000-8000-00000000000b' returning 1 $$, 'list_items: A cannot delete B''s rows');
-select throws_ok($$ insert into public.list_items (list_id, release_id) values ('bbbbbbbb-0000-4000-8000-00000000000b', 'rel-2') $$, '42501', null, 'list_items: A cannot insert a row owned by B');
+select throws_ok($$ insert into public.list_items (list_id, release_id) values ('bbbbbbbb-0000-4000-8000-00000000000b', 'fb000000-0000-4000-8000-000000000002') $$, '42501', null, 'list_items: A cannot insert a row owned by B');
 select lives_ok($$ delete from public.list_items where list_id = 'aaaaaaaa-0000-4000-8000-00000000000a' $$, 'list_items: A can delete own row');
 select is((select count(*)::int from public.list_items where list_id = 'aaaaaaaa-0000-4000-8000-00000000000a'), 0, 'list_items: the delete took effect');
 
