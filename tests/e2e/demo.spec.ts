@@ -1,4 +1,5 @@
 import {
+  BLURB,
   expect,
   filledStars,
   openDemo,
@@ -8,6 +9,7 @@ import {
   swipeOpen,
   swipeRow,
   test,
+  WIKIPEDIA_SOURCE,
 } from "./fixtures";
 
 /** Clicks a 0-5 star picker at the position for `stars` whole stars. */
@@ -72,4 +74,40 @@ test("create a list, add an album to it, then delete the list", async ({ page })
   await expect(page.getByText("Delete this list?")).toBeVisible();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(listTitle).toHaveCount(0);
+});
+
+/** Adds a fixture release to the queue and opens its release screen from there. */
+async function openReleaseFromQueue(page: import("@playwright/test").Page, title: string) {
+  await openDemo(page);
+  await page.getByRole("button", { name: "Queue" }).click();
+  await page.getByRole("button", { name: "Add to queue" }).click();
+  await searchAndPick(page, title);
+  await page.getByRole("button", { name: new RegExp(title) }).click();
+  // The tracklist and label arrive with the detail lookup; wait for them so "absent" assertions are meaningful.
+  await expect(page.getByText("Fixture Records")).toBeVisible();
+}
+
+test("a release screen credits the Wikipedia blurb and links the article and the licence", async ({ page }) => {
+  await openReleaseFromQueue(page, "E2E Test Album");
+  await expect(page.getByText(BLURB)).toBeVisible();
+
+  const article = page.getByRole("link", { name: "From Wikipedia" });
+  await expect(article).toHaveAttribute("href", WIKIPEDIA_SOURCE.url);
+  await expect(article).toHaveAttribute("target", "_blank");
+  await expect(article).toHaveAttribute("rel", /noopener/);
+  await expect(article).toHaveAttribute("rel", /noreferrer/);
+
+  const licence = page.getByRole("link", { name: "CC BY-SA 4.0" });
+  await expect(licence).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+  await expect(licence).toHaveAttribute("target", "_blank");
+  await expect(licence).toHaveAttribute("rel", /noopener/);
+
+  await expect(page.getByText("Excerpt", { exact: true })).toBeVisible();
+});
+
+test("a release whose blurb has no source shows neither the blurb nor the credit", async ({ page }) => {
+  await openReleaseFromQueue(page, "Second Fixture EP");
+  await expect(page.getByText(BLURB)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "From Wikipedia" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "CC BY-SA 4.0" })).toHaveCount(0);
 });

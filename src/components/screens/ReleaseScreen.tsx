@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { C, TOP } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { BackButton, Cover, Heart, Overlay, Stars, TypeBadge } from "../ui";
-import type { Release, ReleaseDetail } from "@/lib/types";
+import { creditedBlurb, type Release, type ReleaseDetail } from "@/lib/types";
 
 /**
  * Community reviews are hidden: earwrm has one account per person and no way
@@ -51,6 +51,9 @@ export function ReleaseScreen({
   const mine = entries.find((e) => e.releaseId === release.id);
   const shown: Release = detail ?? release;
 
+  // A blurb with no Wikipedia source is not shown: creditedBlurb returns null for it.
+  const blurb = creditedBlurb(detail);
+
   const meta = [shown.year ?? null, detail?.label ?? null, detail?.tracks ? `${detail.tracks.length} TRACKS` : null]
     .filter(Boolean)
     .join(" · ");
@@ -94,18 +97,48 @@ export function ReleaseScreen({
               </div>
             )}
           </div>
-          {!!detail?.blurb && (
-            <div
-              style={{
-                marginTop: 16,
-                fontWeight: 400,
-                fontSize: 13.5,
-                lineHeight: 1.6,
-                color: C.w55,
-                textWrap: "pretty",
-              }}
-            >
-              {detail.blurb}
+          {blurb && (
+            <div style={{ marginTop: 16 }}>
+              <div
+                style={{
+                  fontWeight: 400,
+                  fontSize: 13.5,
+                  lineHeight: 1.6,
+                  color: C.w55,
+                  textWrap: "pretty",
+                }}
+              >
+                {blurb.text}
+              </div>
+              <div
+                style={{
+                  marginTop: 6,
+                  fontWeight: 400,
+                  fontSize: 10.5,
+                  lineHeight: 1.5,
+                  color: C.w55,
+                }}
+              >
+                <a
+                  href={blurb.articleUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: "underline", textUnderlineOffset: 2 }}
+                >
+                  From Wikipedia
+                </a>
+                <span aria-hidden="true"> · </span>
+                <a
+                  href={blurb.licenseUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: "underline", textUnderlineOffset: 2 }}
+                >
+                  {blurb.licenseName}
+                </a>
+                <span aria-hidden="true"> · </span>
+                <span>{blurb.note}</span>
+              </div>
             </div>
           )}
           <button

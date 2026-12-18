@@ -1,7 +1,7 @@
 import { throttled, TtlCache } from "./rateLimit";
 import { isAbortError } from "./abort";
 import { coverArtUrl, initialsOf, sleeveColors } from "./cover";
-import type { Release, ReleaseDetail, ReleaseType } from "./types";
+import { wikipediaArticleUrl, type BlurbSource, type Release, type ReleaseDetail, type ReleaseType } from "./types";
 
 const MB = "https://musicbrainz.org/ws/2";
 
@@ -339,16 +339,29 @@ export async function getRelease(mbid: string, signal?: AbortSignal): Promise<Re
     }
   }
 
-  const blurb = await blurbFor(g.relations ?? []);
+  // Text and source travel together: no source, no blurb.
+  const wp = await blurbFor(g.relations ?? []);
 
-  const detail: ReleaseDetail = { ...base, label, tracks, blurb };
+  const detail: ReleaseDetail = { ...base, label, tracks, blurb: wp?.text ?? null, blurbSource: wp?.source ?? null };
   detailCache.set(mbid, detail);
   return detail;
 }
 
 /* ----------------------------------------------------------- the blurb --- */
 
-const blurbCache = new TtlCache<string | null>(7 * 24 * 60 * 60_000);
+type Blurb = { text: string; source: BlurbSource };
+
+const blurbCache = new TtlCache<Blurb | null>(7 * 24 * 60 * 60_000);
+
+/**
+ * A Wikipedia title we are willing to build a link from. Titles come from upstream text,
+ * so reject empty, oversized or control-character titles instead of linking to them.
+ */
+function articleTitle(raw: string): string | null {
+  const title = raw.replace(/_/g, " ").trim();
+  if (!title || title.length > 255 || /[\u0000-\u001f\u007f]/.test(title)) return null;
+  return title;
+}
 
 /**
  * MusicBrainz has no editorial description. It does carry url-relations, so a
@@ -357,14 +370,20 @@ const blurbCache = new TtlCache<string | null>(7 * 24 * 60 * 60_000);
  * hops are free and keyless; either can be absent, in which case the release
  * detail simply renders without the line.
  */
-async function blurbFor(relations: { type: string; url?: { resource: string } }[]): Promise<string | null> {
+async function blurbFor(relations: { type: string; url?: { resource: string } }[]): Promise<Blurb | null> {
   const urlOf = (t: string) => relations.find((r) => r.type === t)?.url?.resource;
 
   let title: string | null = null;
   const direct = urlOf("wikipedia");
   if (direct) {
     const m = /\/wiki\/([^#?]+)/.exec(direct);
-    if (m) title = decodeURIComponent(m[1]);
+    if (m) {
+      try {
+        title = decodeURIComponent(m[1]);
+      } catch {
+        return null; // malformed percent-escape: no title, so no blurb
+      }
+    }
   }
 
   if (!title) {
@@ -391,12 +410,15 @@ async function blurbFor(relations: { type: string; url?: { resource: string } }[
     }
   }
 
-  const key = `wp:${title}`;
+  const safeTitle = articleTitle(title);
+  if (!safeTitle) return null;
+
+  const key = `wp:${safeTitle}`;
   const cached = blurbCache.get(key);
   if (cached !== undefined) return cached;
 
   try {
-    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, {
+    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(safeTitle)}`, {
       headers: { "User-Agent": UA },
     });
     if (!res.ok) {
@@ -404,7 +426,17 @@ async function blurbFor(relations: { type: string; url?: { resource: string } }[
       return null;
     }
     const data = (await res.json()) as { extract?: string };
-    const out = firstSentence(data.extract ?? "");
+    const extract = (data.extract ?? "").trim();
+    const text = firstSentence(extract);
+    if (!text) {
+      blurbCache.set(key, null);
+      return null;
+    }
+    // A clean first sentence is a prefix of the extract; a cut-short one ends in "…" and is not.
+    const out: Blurb = {
+      text,
+      source: { title: safeTitle, url: wikipediaArticleUrl(safeTitle), modified: !extract.startsWith(text) },
+    };
     blurbCache.set(key, out);
     return out;
   } catch {
