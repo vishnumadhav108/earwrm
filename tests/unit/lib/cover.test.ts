@@ -28,6 +28,26 @@ describe("initialsOf", () => {
     expect(initialsOf("ÆON flux")).toBe("ÆF");
   });
 
+  it.each([
+    ["東京 事変", "東事"],
+    ["ночная музыка", "НМ"],
+    ["أغنية جميلة", "أج"],
+    ["E\u0301toiles du soir", "ÉD"],
+    ["𐐨music", "𐐀M"],
+    ["Music 𐐨", "M𐐀"],
+    ["𐐨𐐩", "𐐀𐐁"],
+    ["ßß", "SSSS"],
+    ["ß ß", "SSSS"],
+    ["ﬃ ﬃ", "FFIF"],
+    ["ﬃ 𐐨", "FFI𐐀"],
+    ["\ud800🎵\udc00", "??"],
+  ])("returns valid release initials for %s", (title, expected) => {
+    const initials = initialsOf(title);
+    expect(initials).toBe(expected);
+    expect(initials).not.toMatch(/\p{Cs}/u);
+    expect(Array.from(initials).length).toBeLessThanOrEqual(4);
+  });
+
   it("returns ?? when nothing usable is left", () => {
     expect(initialsOf("")).toBe("??");
     expect(initialsOf("!!! ???")).toBe("??");
