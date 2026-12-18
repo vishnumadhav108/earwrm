@@ -35,13 +35,16 @@ export function sleeveColors(seed: string): { c1: string; c2: string } {
 }
 
 export function initialsOf(title: string): string {
-  const words = title
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter(Boolean);
-  if (words.length === 0) return "??";
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[0][0] + words[1][0]).toUpperCase();
+  const words = title.normalize("NFC").match(/[\p{L}\p{N}]+/gu);
+  if (!words) return "??";
+
+  // String iteration keeps supplementary characters intact.
+  const [first, second = ""] = words[0];
+  const [next = second] = words[1] ?? "";
+  // Uppercasing can expand a letter. Bound the result in PostgreSQL characters.
+  return Array.from((first + next).toUpperCase())
+    .slice(0, 4)
+    .join("");
 }
 
 export const coverArtUrl = (mbid: string, size: 250 | 500 = 500) =>
