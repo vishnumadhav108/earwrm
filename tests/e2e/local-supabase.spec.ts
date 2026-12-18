@@ -1,4 +1,28 @@
+import type { Page } from "@playwright/test";
 import { expect, filledStars, rowWithTitle, searchAndPick, test } from "./fixtures";
+
+async function signUp(page: Page, email: string) {
+  await page.goto("/login");
+  await page.getByRole("button", { name: /Sign up/ }).click();
+  await page.getByPlaceholder("you@example.com").fill(email);
+  await page.getByPlaceholder("••••••••").fill("e2e-local-only-password");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  // Email confirmations are off on the local stack, so sign-up lands in the app.
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("button", { name: "Log a release" })).toBeVisible();
+}
+
+test("same local part on different domains reaches the diary twice", async ({ page }) => {
+  const name = "e2e-" + crypto.randomUUID();
+  await signUp(page, name + "@a.test");
+  // The profile button shows the first initial of the display name.
+  await page.getByRole("button", { name: "E", exact: true }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await signUp(page, name + "@b.test");
+});
 
 /**
  * The real app against the local Supabase stack (not /demo): sign up, log an entry,
@@ -9,14 +33,7 @@ import { expect, filledStars, rowWithTitle, searchAndPick, test } from "./fixtur
 test("sign up, log an entry, reload, and it's still there", async ({ page }) => {
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@earwrm.test`;
 
-  await page.goto("/login");
-  await page.getByRole("button", { name: /Sign up/ }).click();
-  await page.getByPlaceholder("you@example.com").fill(email);
-  await page.getByPlaceholder("••••••••").fill("e2e-local-only-password");
-  await page.getByRole("button", { name: "Create account" }).click();
-
-  // Email confirmations are off on the local stack, so sign-up lands in the app.
-  await expect(page).toHaveURL(/\/$/);
+  await signUp(page, email);
   await page.getByRole("button", { name: "Log a release" }).click();
   await searchAndPick(page, "E2E Test Album");
   await page.getByRole("button", { name: "Review or log" }).click();
