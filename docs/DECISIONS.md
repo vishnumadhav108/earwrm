@@ -26,11 +26,12 @@ Added 2026-11-16 (plan review, Q21). This index is the only part of this file th
 | D29, D30 | Accepted |
 | D31 | Accepted, refined by D41 |
 | D32 | Accepted |
-| D33–D41 | November record. Apply D42–47 for December changes |
+| D33–D41 | November record. Apply D42–48 for December changes |
 | D42–D46 | D42 replaces timing and spending in D38/40. D43 placement stars are superseded. D47 requires one shared recording rating across all placements. D44 overrides D25/27 training and notice, D45 revises D39, D46 updates D34/37 scheduling. |
 | D47 | Current. Supersedes conflicting D3–6, D20 and D43 rules on placements, reviews, listening and edition behavior. |
+| D48 | Current. Extends D35 and D47 for reconciliation, links, retry eligibility, local drafts and sign-out. |
 
-**Read D47 before D3, D12, D20 or D43.** Earlier wording is retained verbatim for history. The recording owns shared stars and the album review has an independent identity.
+**Read D47 and D48 before D3, D12, D20 or D43.** Earlier wording is retained verbatim for history. The recording owns shared stars and the album review has an independent identity.
 
 **Implementation notes that sit inside decisions:** D20's pointers to handoff 05 and `IDENTITIES.md`; D21's queue metrics; D27 § 10–12; D28 "Implementation rules"; D29's detection job.
 
@@ -347,3 +348,7 @@ Use the product acceptance cases in ROADMAP.md. Build each capability with origi
 - One primary editable review per person and album, independently addressable even without a listen. It may identify a different edition after editing. Keep the review ID, links and eligible interactions, mark edits and omit public revision history. Deleting a listen leaves the review and current rating intact. Keep same-day intentional repeats and local dates distinct from retries.
 
 These are behavior requirements. The 03 identity, reconciliation, schema and client designs remain subject to review. Preserve D19, D24, D35 and D44.
+
+**D48. Reconciliation, permanent links and recoverable writes.** (Founder-approved behavior, 2026-12-15.) Extends D35 and D47. Supersedes earlier unresolved retry windows, blanket offline deferral and manual approval for every catalog collision. Automatically reconcile confirmed identities only. Preserve originals, reversible provenance, all distinct listens, the latest unambiguous rating and primary review, private recovery and interaction ownership. Disputes, ambiguous order and irreconcilable conflicts require resolution. Review UUIDs and permanent links are independent of listens. Never expand access.
+
+Milestone 1A includes local private drafts, pending writes, automatic sync within seven days, atomic receipts retained for thirty days, version conflicts and account-safe recovery. Milestone 2 adds private cross-device drafts. See IDENTITIES and CLIENT-CONTRACT for acceptance rules. Automatic reconciliation requires validated exact MusicBrainz identities of the appropriate entity type or verified official MusicBrainz redirects. Fuzzy matches and provider signals alone never qualify. In 1A unfinished drafts remain private and local only. Warn before sign-out and allow cancellation or explicit discard. Lock on authentication expiry for same-account recovery. Implementation, schema and wire design still require review.

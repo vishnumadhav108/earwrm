@@ -2,16 +2,16 @@
 
 **Branch:** `feat/diary-v2`. Two PRs: 05a covers the schema and migration, 05b covers the UI.
 **Goal:** make the diary work the way Letterboxd does, and make logging fast.
-**Read:** DECISIONS D47 first, then the compatible parts of D3, D4, D6 and D20, and ARCHITECTURE §4 (Catalog, Diary and ratings) and §4a (Identities).
+**Read:** DECISIONS D47 and D48 first, then the compatible parts of D3, D4, D6 and D20, and ARCHITECTURE §4 (Catalog, Diary and ratings) and §4a (Identities).
 
 ## Why
 Today the `entries` table has a primary key of `(user_id, release_id)`, so each person can log an album only once. That rules out re-listens, rating history and first-listen dates, which were all in the original notes. Albums are also the only thing you can rate.
 
 ## Delivery within 05
 
-- 1A after 04a and confirmation of the 03 contracts and applicable D44 controls. Keep access owner-only until 04b/c. Save from search in one action. Queue add/remove/reorder/requeue, log, combined listen and rate, undo, retries and visible failures must survive refresh and concurrent edits. No new data collection before notice.
+- 1A after 04a and confirmation of the 03 contracts and applicable D44 controls. Keep access owner-only until 04b/c. Recover drafts privately on this device only. Test sign-out warning, cancellation, explicit discard and same-account recovery after expiry. Never enqueue drafts as writes or listens. Save from search in one action. Queue add/remove/reorder/requeue, log, combined listen and rate, undo, retries and visible failures must survive refresh and concurrent edits. No new data collection before notice.
 - 1B adds the optional onboarding rating grid, independent Top 5, handpicked rotation up to five and owner-only release notes. Keep notes out of feeds, sharing, metadata and training. Show basic stats from 10a.
-- 2 adds release tags before listening, drafts, edition attribution on the primary review, explicit edition rating overrides, recording stars, track likes and ranked picks. Keep independent recording diary for 3. Retain every test with its feature.
+- 2 adds release tags before listening, private cross-device draft sync, edition attribution on the primary review, explicit edition rating overrides, recording stars, track likes and ranked picks. Keep independent recording diary for 3. Retain every test with its feature.
 
 ### D47 acceptance across 05a and 05b
 

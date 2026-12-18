@@ -100,7 +100,7 @@ Use these cases with the release gates above and in [the run order](README.md). 
 - **R10 · 05** Log repeat listens and past dates, set half-star ratings, like independently, write and edit reviews, and inspect the date-ordered diary and personal history. Test late-evening entries and backdating. Separate intentional same-day repeats from retries. Deleting a listen preserves the review and current rating.
 - **R11 · 04/05** Choose a Top 5 independently of up to five records in rotation. A release note is visible only to its owner.
 - **R24 · 05** Search within a collection, list or discography. Configure queue insertion, move to either end, show upcoming releases on a timeline and browse by availability. Keep the originating review, list, profile or recommendation private.
-- **R25 · 05** Tag saved releases before listening, plus logs, reviews, lists, artists and labels. Browse tags. Recover a draft with text, date, rating, tags and standout picks intact.
+- **R25 · 05** Tag saved releases before listening, plus logs, reviews, lists, artists and labels. Browse tags. Follow D48 for local private recovery in 1A and private cross-device drafts by milestone 2. Recover a draft with text, date, rating, tags and standout picks intact.
 - **R16 · 05/06** Like and rate tracks separately from albums. Show duration, eligible mean and count. Filter profile feedback by year, rating and likes. Rank standouts per entry and explain community picks with minimum support and a breakdown.
 - **R17 · 05/06** Keep edition title, date and art with an edition review. Offer alternate art on personal posts and lists. Reconcile track picks when switching editions and blur sensitive covers by default where appropriate. Edit the one album review in place across editions. Preserve links and interactions. Test a 4★ main score, 5★ deluxe override, main edit, inheritance, override removal and just one eligible main vote.
 
@@ -134,7 +134,7 @@ Use these cases with the release gates above and in [the run order](README.md). 
 
 ### Phone and web delivery
 
-- **R39 · 03/native** Verify shared contracts across web, iPhone and Android. Include Apple, Google and email sign-in with confirmation, deep links, sharing, push, offline retry, pull-to-refresh, user choice of light or dark theme, shortcuts, haptics and user-selected app icons where supported.
+- **R39 · 03/native** Verify shared contracts across web, iPhone and Android. Include Apple, Google and email sign-in with confirmation, deep links, sharing, push, D48 offline retry and account isolation, pull-to-refresh, user choice of light or dark theme, shortcuts, haptics and user-selected app icons where supported.
 - **R40 · Native** On physical phones, verify a dashboard with rotation, queue, suggestions and up to four pinned lists. Test iOS sharing to Instagram Stories and on-device translation of reviews and comments where supported.
 - **R41 · iPhone** Offer three widget sizes for queue and rotation. Select items for oneself or a mutual friend. Invalidate stale content immediately when access changes.
 
