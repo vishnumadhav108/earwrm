@@ -30,3 +30,9 @@ Include branch, owner/model, elapsed time if available, evidence, blockers, reco
 - Codex GPT-6.3-Astra Medium reviewed the first version. Its five findings (interleaved deletes, edits during a save, stale-tab dates, a wrong cleanup message, a weak test) were reproduced or tightened in tests, then fixed in one correction cycle.
 - Still open: dragging across the stars sends one write per step (02b item 1), and the Listened toggle deletes without asking (02b item 8).
 - Next: publication approval for this branch. Production migrations, backup, F-5 and contract confirmation are unchanged.
+
+## 2026-12-22 · Contracts for 1A and early repeat listens · docs/contracts-1a-recovery on 6dc6434
+
+- Founder choices recorded in D49: lighter 1A recovery, album-only repeat listens straight after the 03a data layer (05a-1), direct conversion of existing entries, and logging always clears the queue. Documentation and executable examples only. No migration, app code or publication.
+- Claude Code Opus 5.6 wrote it from `ebb5647`. A throwaway local database checked the locking, retry, deletion, version and account rules with synthetic rows. It did not cover Undo, review functions or merge undo, which are modeled in `tests/unit/catalog/save-contract.test.ts` and repeated on real SQL in 05a-1.
+- Next: founder confirmation. 03 has not started.

@@ -1,38 +1,33 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
-// D48 executable examples only. Times are elapsed days on a controlled clock.
+// D48 and D49 executable examples only. Times are elapsed days on a controlled clock.
 type Review = { id: string; order: number; text: string; public: boolean; reactions: string[] };
 function mergeReviews(rows: Review[], confirmed: boolean) {
   const sorted = [...rows].sort((a, b) => b.order - a.order);
   if (!confirmed || sorted.length < 2 || sorted[0].order === sorted[1].order) throw Error("resolve");
   return { primary: sorted[0], recovery: sorted.slice(1).map((r) => ({ ...r, public: false })) };
 }
-const reviewAliases = new Map<string, string>();
 function resolveLink(id: string, rows: Review[], blocked: boolean, owner: boolean) {
-  const target = reviewAliases.get(id) ?? id;
-  return rows.find((r) => r.id === target && !blocked && (owner || r.public))?.text;
+  return rows.find((r) => r.id === id && !blocked && (owner || r.public))?.text;
 }
 describe("confirmed identity", () => {
   const old = { id: "old", order: 2, text: "earlier", public: true, reactions: ["a"] };
   const recent = { id: "new", order: 3, text: "private", public: false, reactions: ["b"] };
-  it("keeps links and interactions on their originals after listen deletion", () => {
-    const listens = new Map([["legacy-entry", old.id]]);
-    reviewAliases.set("legacy-entry", listens.get("legacy-entry")!);
-    listens.delete("legacy-entry");
+  it("keeps links and interactions on their originals", () => {
     const originals = [old, recent];
     const merged = mergeReviews(originals, true);
     expect(mergeReviews([...originals].reverse(), true)).toEqual(merged);
     const rows = [merged.primary, ...merged.recovery];
     expect(merged.primary).toEqual(recent);
     expect(merged.recovery[0].reactions).toEqual(["a"]);
-    expect(resolveLink("legacy-entry", rows, false, true)).toBe("earlier");
-    expect(resolveLink("legacy-entry", rows, false, false)).toBeUndefined();
+    expect(resolveLink("old", rows, false, true)).toBe("earlier");
+    expect(resolveLink("old", rows, false, false)).toBeUndefined();
     expect(resolveLink("new", rows, false, false)).toBeUndefined();
     expect(resolveLink("old", rows, true, true)).toBeUndefined();
-    expect(resolveLink("legacy-entry", [recent], false, true)).toBeUndefined();
+    expect(resolveLink("old", [recent], false, true)).toBeUndefined();
     expect(mergeReviews(rows, true)).toEqual(merged);
-    expect(resolveLink("legacy-entry", originals, false, false)).toBe("earlier");
+    expect(resolveLink("old", originals, false, false)).toBe("earlier");
   });
   it("holds disputed mappings and ties for resolution", () => {
     expect(() => mergeReviews([old, recent], false)).toThrow("resolve");
@@ -43,9 +38,9 @@ describe("confirmed identity", () => {
     for (const [edition, slot] of [
       ["original", 1],
       ["deluxe", 3],
-      ["legacy", 5],
+      ["original", 5],
     ] as const) {
-      const key = edition === "legacy" ? "original" : edition;
+      const key = edition;
       groups.set(key, (groups.get(key) ?? new Set<number>()).add(slot));
     }
     function choose(key: string, position?: number) {
@@ -66,6 +61,7 @@ describe("confirmed identity", () => {
 });
 
 type Intent = { owner: string; op: string; row: string; version: number; text: string; created: number };
+// Before friends beta (D49): receipts and automatic retry. 1A is modeled in save-contract.test.ts.
 // One account and one draft. The outbox controls eligibility, not server authorization.
 class DraftModel {
   lastOperation?: string;

@@ -14,7 +14,7 @@ Added 2026-11-16 (plan review, Q21). This index is the only part of this file th
 | D13 | Accepted, clarified by D35 |
 | D14, D15 | Accepted |
 | D16 | Accepted. Its first rule is revised by D37 |
-| D17–D20 | D17–19 retained. D47 supersedes D20 entry-based review permalinks. Preserve legacy URLs |
+| D17–D20 | D17–19 retained. D47 supersedes D20 entry-based review permalinks. No old public URLs exist (D49) |
 | D21 | Accepted. Its session and raw-row bullets are revised by D37 |
 | D22 | Accepted. One sentence replaced by D27 |
 | D23 | Historical. Superseded by D25, D26 and D27, except its explanation row |
@@ -26,12 +26,13 @@ Added 2026-11-16 (plan review, Q21). This index is the only part of this file th
 | D29, D30 | Accepted |
 | D31 | Accepted, refined by D41 |
 | D32 | Accepted |
-| D33–D41 | November record. Apply D42–48 for December changes |
+| D33–D41 | November record. Apply D42–49 for December changes |
 | D42–D46 | D42 replaces timing and spending in D38/40. D43 placement stars are superseded. D47 requires one shared recording rating across all placements. D44 overrides D25/27 training and notice, D45 revises D39, D46 updates D34/37 scheduling. |
 | D47 | Current. Supersedes conflicting D3–6, D20 and D43 rules on placements, reviews, listening and edition behavior. |
-| D48 | Current. Extends D35 and D47 for reconciliation, links, retry eligibility, local drafts and sign-out. |
+| D48 | Current, amended by D49. Extends D35 and D47 for reconciliation, links, retry eligibility, local drafts and sign-out. |
+| D49 | Current. Amends D48 on 1A recovery and old links. Makes logging clear the queue, an exception to D47. Moves album repeat listens ahead of 04a |
 
-**Read D47 and D48 before D3, D12, D20 or D43.** Earlier wording is retained verbatim for history. The recording owns shared stars and the album review has an independent identity.
+**Read D47, D48 and D49 before D3, D12, D20 or D43.** Earlier wording is retained verbatim for history. The recording owns shared stars and the album review has an independent identity.
 
 **Implementation notes that sit inside decisions:** D20's pointers to handoff 05 and `IDENTITIES.md`; D21's queue metrics; D27 § 10–12; D28 "Implementation rules"; D29's detection job.
 
@@ -352,3 +353,16 @@ These are behavior requirements. The 03 identity, reconciliation, schema and cli
 **D48. Reconciliation, permanent links and recoverable writes.** (Founder-approved behavior, 2026-12-15.) Extends D35 and D47. Supersedes earlier unresolved retry windows, blanket offline deferral and manual approval for every catalog collision. Automatically reconcile confirmed identities only. Preserve originals, reversible provenance, all distinct listens, the latest unambiguous rating and primary review, private recovery and interaction ownership. Disputes, ambiguous order and irreconcilable conflicts require resolution. Review UUIDs and permanent links are independent of listens. Never expand access.
 
 Milestone 1A includes local private drafts, pending writes, automatic sync within seven days, atomic receipts retained for thirty days, version conflicts and account-safe recovery. Milestone 2 adds private cross-device drafts. See IDENTITIES and CLIENT-CONTRACT for acceptance rules. Automatic reconciliation requires validated exact MusicBrainz identities of the appropriate entity type or verified official MusicBrainz redirects. Fuzzy matches and provider signals alone never qualify. In 1A unfinished drafts remain private and local only. Warn before sign-out and allow cancellation or explicit discard. Lock on authentication expiry for same-account recovery. Implementation, schema and wire design still require review.
+
+**D49. Lighter 1A recovery, earlier repeat listens and queue clearing.** *(Founder choices, 2026-12-22. Amends D48. Adds one exception to D47.)*
+
+- **1A recovery is lighter.** 1A has drafts on the device, clear errors, a manual Retry that can't create a duplicate, and a warning instead of overwriting newer changes. Automatic background retry, stored receipts and two-device conflict screens move to before friends beta. Everything else in D48 stands.
+- **Retries stay safe without receipts.** A late retry never restores a deleted listen or reapplies its rating. The database checks versions for every write, including deletes, combined saves and Undo, so writing to a table directly can't get around them.
+- **Repeat listens come earlier.** An album-only, owner-only version ships straight after the 03a data layer, as handoff 05a-1. The rest of 05a keeps its place.
+- **Existing entries convert directly.** Each becomes one listen. Keep the originals and allow manual correction. Never invent an edition, rating or review.
+- **Logging clears the queue.** Logging a listen always removes that album from the queue, with no setting. This is an explicit exception to the independent actions in D47. Once ratings and reviews are separate from listens, they don't remove it. Until then today's trigger stays.
+- **No old links to support.** The app has never had public review or entry pages. Drop the compatibility work for them in D47 and D48. New ones get permanent IDs.
+- **Undoing a catalog merge keeps later edits.** It changes where records appear, never what they say.
+- **The phone proof doesn't block the web alpha.** The shared Expo proof runs on its own track and must pass before native feature work.
+
+See CLIENT-CONTRACT, IDENTITIES and handoff 05a-1 for the testable rules. Schema and implementation still need their own review and approval.
