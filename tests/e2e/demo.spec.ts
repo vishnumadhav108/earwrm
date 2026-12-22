@@ -103,6 +103,12 @@ test("a release screen credits the Wikipedia blurb and links the article and the
   await expect(licence).toHaveAttribute("rel", /noopener/);
 
   await expect(page.getByText("Excerpt", { exact: true })).toBeVisible();
+
+  await article.focus();
+  await page.keyboard.press("Tab");
+  await expect(licence).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(article).toBeFocused();
 });
 
 test("a release whose blurb has no source shows neither the blurb nor the credit", async ({ page }) => {
@@ -111,3 +117,28 @@ test("a release whose blurb has no source shows neither the blurb nor the credit
   await expect(page.getByRole("link", { name: "From Wikipedia" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "CC BY-SA 4.0" })).toHaveCount(0);
 });
+
+// Opt in locally. Only deterministic demo content may be captured, never signed-in pages.
+if (process.env.EARWRM_UI_EVIDENCE === "1" && !process.env.CI) {
+  for (const width of [390, 768, 1440]) {
+    test.describe("Release layout at " + width, () => {
+      test.use({
+        viewport: { width, height: width === 390 ? 844 : 900 },
+        isMobile: width === 390,
+        hasTouch: width !== 1440,
+      });
+      test("demo credit fits the release page", async ({ page }, info) => {
+        await openReleaseFromQueue(page, "E2E Test Album");
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+        });
+        const article = page.getByRole("link", { name: "From Wikipedia", exact: true });
+        const licence = page.getByRole("link", { name: "CC BY-SA 4.0", exact: true });
+        await article.scrollIntoViewIfNeeded();
+        for (const link of [article, licence]) await expect(link).toBeInViewport({ ratio: 0.99 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.screenshot({ path: info.outputPath("release-" + width + ".png"), animations: "disabled" });
+      });
+    });
+  }
+}
