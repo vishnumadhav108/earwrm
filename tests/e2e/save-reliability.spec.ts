@@ -307,7 +307,8 @@ test("a delete that fails can't bring back an entry that a later delete removed"
 
   const fail = await holdThenFail(page, "DELETE", "entries");
   const listened = button(page, "LISTENED");
-  await listened.click(); // delete, still waiting
+  await listened.click();
+  await button(page, "Delete").click(); // still waiting
   await listened.click(); // log again
   await listened.click(); // delete again
   const deleted = page.waitForResponse(
@@ -331,6 +332,7 @@ test("a cleanup that fails after the entry was deleted doesn't claim it is in th
   await openActions(page);
   const deleted = response(page, "DELETE", "entries");
   await button(page, "LISTENED").click();
+  await button(page, "Delete").click();
   expect((await deleted).ok()).toBe(true);
   const failed = response(page, "DELETE", "queue");
   fail();
@@ -365,6 +367,7 @@ test("an edit from a stale tab keeps the date of an entry logged again elsewhere
   await openActions(page);
   const deleted = response(page, "DELETE", "entries");
   await button(page, "LISTENED").click();
+  await button(page, "Delete").click();
   expect((await deleted).ok()).toBe(true);
   const logged = response(page, "POST", "entries");
   const newDay = dateIn("UTC");

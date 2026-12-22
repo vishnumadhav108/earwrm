@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { withOrder } from "./order";
 
 const OPEN_AT = -48; // past this, the row latches open
 const COMMIT_AT = -170; // past this, a delete-only row fires immediately
@@ -135,14 +136,15 @@ export function useRowGestures(onHold?: (key: string) => void) {
 
 /**
  * Drag-to-reorder. The order is recomputed live from how many cell-lengths the
- * pointer has travelled, then committed once on release. The queue and
- * list-detail rows stack vertically; the profile's favourites are a horizontal
- * grid, so that one measures along x instead.
+ * pointer has travelled, then committed once on release. Until then it is only
+ * a preview: render the returned `order`, and nothing outside has changed. A drag
+ * the system interrupts commits nothing. The queue and list-detail rows stack
+ * vertically; the profile's favourites are a horizontal grid, so that one
+ * measures along x instead.
  */
 export function useDragReorder({
   order,
   rowAttr,
-  onPreview,
   onCommit,
   setDragging,
   axis = "y",
@@ -150,13 +152,13 @@ export function useDragReorder({
 }: {
   order: string[];
   rowAttr: string;
-  onPreview: (ids: string[]) => void;
   onCommit: (ids: string[]) => void;
   setDragging?: (v: boolean) => void;
   axis?: "x" | "y";
   gap?: number;
 }) {
   const [dragId, setDragId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string[] | null>(null);
   const base = useRef<string[]>([]);
   const cell = useRef(66);
   const start0 = useRef(0);
@@ -185,23 +187,24 @@ export function useDragReorder({
         next.splice(to, 0, id);
         if (next.join("|") !== latest.current.join("|")) {
           latest.current = next;
-          onPreview(next);
+          setPreview(next);
         }
       };
-      const end = () => {
+      const end = (ev: PointerEvent) => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", end);
         window.removeEventListener("pointercancel", end);
         setDragId(null);
+        setPreview(null);
         setDragging?.(false);
-        if (latest.current.join("|") !== base.current.join("|")) onCommit(latest.current);
+        if (ev.type === "pointerup" && latest.current.join("|") !== base.current.join("|")) onCommit(latest.current);
       };
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", end);
       window.addEventListener("pointercancel", end);
     },
-    [order, rowAttr, onPreview, onCommit, setDragging, axis, gap],
+    [order, rowAttr, onCommit, setDragging, axis, gap],
   );
 
-  return { dragId, dragStart: start };
+  return { dragId, dragStart: start, order: preview ? withOrder(order, preview) : order };
 }

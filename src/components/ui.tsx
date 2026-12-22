@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import { C } from "@/lib/theme";
 import type { Release } from "@/lib/types";
 
@@ -63,52 +63,54 @@ export function EmptyStars({ size, gap = 1.5 }: { size: number; gap?: number }) 
  * Drag-to-rate. Pointer x across the row maps to half-star steps; dragging back
  * past the left edge clears to zero, matching the prototype's rateFromEvent.
  */
+/**
+ * The stars follow the pointer while it is down. `onChange` is called once, when it lifts,
+ * and only if the rating is different. A drag the system interrupts changes nothing.
+ */
 export function StarPicker({
   value,
   onChange,
   size,
   gap,
   halfStars = true,
+  disabled = false,
 }: {
   value: number;
   onChange: (v: number) => void;
   size: number;
   gap: number;
   halfStars?: boolean;
+  disabled?: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+  /** The rating under the pointer, or null when it isn't down. */
+  const [preview, setPreview] = useState<number | null>(null);
 
-  const from = useCallback(
-    (clientX: number) => {
-      const el = ref.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const x = clientX - r.left;
-      if (x <= 5) return onChange(0);
-      const per = r.width / 5;
-      const step = halfStars ? 2 : 1;
-      let v = Math.ceil((x / per) * step) / step;
-      v = Math.max(0, Math.min(5, v));
-      if (v !== value) onChange(v);
-    },
-    [onChange, value, halfStars],
-  );
+  const at = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    if (x <= 5) return 0;
+    const step = halfStars ? 2 : 1;
+    return Math.max(0, Math.min(5, Math.ceil((x / (r.width / 5)) * step) / step));
+  };
 
   return (
     <div
-      ref={ref}
       onPointerDown={(e) => {
-        dragging.current = true;
+        if (disabled) return;
         e.currentTarget.setPointerCapture?.(e.pointerId);
-        from(e.clientX);
+        setPreview(at(e));
       }}
-      onPointerMove={(e) => dragging.current && from(e.clientX)}
-      onPointerUp={() => (dragging.current = false)}
-      onPointerCancel={() => (dragging.current = false)}
+      onPointerMove={(e) => preview !== null && setPreview(at(e))}
+      onPointerUp={(e) => {
+        if (preview === null) return;
+        setPreview(null);
+        const next = at(e);
+        if (!disabled && next !== value) onChange(next);
+      }}
+      onPointerCancel={() => setPreview(null)}
       style={{ display: "flex", gap, padding: "4px 0", touchAction: "none", cursor: "pointer" }}
     >
-      {cells(value).map((s, i) => (
+      {cells(preview ?? value).map((s, i) => (
         <span
           key={i}
           style={{

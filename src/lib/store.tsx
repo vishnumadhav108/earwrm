@@ -7,6 +7,7 @@ import { PREVIEW_GUARD } from "./supabase/guard";
 import { localDate } from "./dates";
 import { demoData } from "./demo";
 import { withEntry, withQueued } from "./diary";
+import { withOrder } from "./order";
 import { DEFAULT_SETTINGS, type Entry, type ListRecord, type Release, type Settings } from "./types";
 
 /** `position` is a plain ordinal, so any reordering renumbers from zero. */
@@ -340,6 +341,41 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
     [ensureRelease, persist, demo],
   );
 
+  /** Orders still being saved, by what they order. */
+  const reorders = useRef(new Map<string, { saved: string[]; last: Promise<void> }>());
+
+  /**
+   * Shows a new order at once and saves it after any earlier one, so the last drag is what
+   * sticks. When the latest save fails, the order last confirmed comes back. Only the order:
+   * whatever was added or removed meanwhile stays that way.
+   */
+  const saveOrder = useCallback(
+    (
+      what: string,
+      ids: string[],
+      current: () => string[],
+      show: (ids: string[]) => void,
+      write: (ids: string[]) => PromiseLike<{ error: unknown }>,
+    ) => {
+      const chain = reorders.current.get(what) ?? { saved: current(), last: Promise.resolve() };
+      reorders.current.set(what, chain);
+      show(ids);
+      const last: Promise<void> = chain.last.then(async () => {
+        const saved = await persist(
+          `${what} order`,
+          () => {
+            if (chain.last === last) show(withOrder(current(), chain.saved));
+          },
+          () => write(withOrder(current(), ids)),
+        );
+        if (saved) chain.saved = ids;
+        if (chain.last === last) reorders.current.delete(what);
+      });
+      chain.last = last;
+    },
+    [persist],
+  );
+
   const removeFromQueue = useCallback(
     (id: string) => {
       const prev = dRef.current.queue;
@@ -374,16 +410,15 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
   );
 
   const reorderQueue = useCallback(
-    (ids: string[]) => {
-      const prev = dRef.current.queue;
-      patch({ queue: ids });
-      void persist(
-        "queue order",
-        () => patch({ queue: prev }),
-        () => supabase.from("queue").upsert(queueRows(uid(), ids)),
-      );
-    },
-    [supabase, patch, persist],
+    (ids: string[]) =>
+      saveOrder(
+        "queue",
+        ids,
+        () => dRef.current.queue,
+        (queue) => patch({ queue }),
+        (next) => supabase.from("queue").upsert(queueRows(uid(), next)),
+      ),
+    [supabase, patch, saveOrder],
   );
 
   /**
@@ -477,7 +512,7 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
         if (!ok) return false;
         savedEntries.current.set(id, { ...entry, date });
         if (date !== entry.date) showSaved();
-        if (dRef.current.settings.autoQueue) clearFromQueue(id);
+        clearFromQueue(id);
         return true;
       });
     },
@@ -601,19 +636,18 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
   );
 
   const reorderList = useCallback(
-    (listId: string, ids: string[]) => {
-      const prev = dRef.current.lists;
-      patch({ lists: prev.map((l) => (l.id === listId ? { ...l, ids } : l)) });
-      void persist(
-        "list order",
-        () => patch({ lists: prev }),
-        () =>
+    (listId: string, ids: string[]) =>
+      saveOrder(
+        `list ${listId}`,
+        ids,
+        () => dRef.current.lists.find((l) => l.id === listId)?.ids ?? [],
+        (next) => patch((s) => ({ lists: s.lists.map((l) => (l.id === listId ? { ...l, ids: next } : l)) })),
+        (next) =>
           supabase
             .from("list_items")
-            .upsert(ids.map((release_id, position) => ({ list_id: listId, release_id, position }))),
-      );
-    },
-    [supabase, patch, persist],
+            .upsert(next.map((release_id, position) => ({ list_id: listId, release_id, position }))),
+      ),
+    [supabase, patch, saveOrder],
   );
 
   /** Profile favourites are capped at five, matching the prototype's dialog. */
@@ -636,19 +670,18 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
   );
 
   const reorderFavs = useCallback(
-    (ids: string[]) => {
-      const prev = dRef.current.favs;
-      patch({ favs: ids });
-      void persist(
-        "favourite order",
-        () => patch({ favs: prev }),
-        () =>
+    (ids: string[]) =>
+      saveOrder(
+        "favourites",
+        ids,
+        () => dRef.current.favs,
+        (favs) => patch({ favs }),
+        (next) =>
           supabase
             .from("favorites")
-            .upsert(ids.map((release_id, position) => ({ user_id: uid(), release_id, position }))),
-      );
-    },
-    [supabase, patch, persist],
+            .upsert(next.map((release_id, position) => ({ user_id: uid(), release_id, position }))),
+      ),
+    [supabase, patch, saveOrder],
   );
 
   const setSettings = useCallback(

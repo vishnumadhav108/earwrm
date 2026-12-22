@@ -100,12 +100,10 @@ export type Settings = {
   privateDiary: boolean;
   halfStars: boolean;
   recap: boolean;
-  autoQueue: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   privateDiary: true,
   halfStars: true,
   recap: false,
-  autoQueue: true,
 };

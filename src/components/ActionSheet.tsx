@@ -12,6 +12,7 @@ export function ActionSheet({
   releaseId,
   onClose,
   onReview,
+  onAskDelete,
   onAddToLists,
   onFavFull,
   onNotice,
@@ -19,6 +20,8 @@ export function ActionSheet({
   releaseId: string;
   onClose: () => void;
   onReview: () => void;
+  /** Asks before deleting an entry that has stars or a review. */
+  onAskDelete: () => void;
   onAddToLists: () => void;
   onFavFull: () => void;
   onNotice: (title: string, body: string) => void;
@@ -26,6 +29,7 @@ export function ActionSheet({
   const store = useStore();
   const a = store.releases[releaseId] ?? placeholderRelease(releaseId);
   const entry = store.entries.find((e) => e.releaseId === releaseId);
+  const hasFeedback = !!entry && (entry.rating > 0 || !!entry.review);
   const inQueue = store.queue.includes(releaseId);
   const isFav = store.favs.includes(releaseId);
 
@@ -150,7 +154,7 @@ export function ActionSheet({
           {action(
             "LISTENED",
             !!entry,
-            () => store.toggleListened(releaseId),
+            () => (hasFeedback ? onAskDelete() : store.toggleListened(releaseId)),
             <svg
               width="27"
               height="27"
@@ -211,7 +215,7 @@ export function ActionSheet({
         </div>
 
         <div style={{ marginTop: 16, display: "flex", flexDirection: "column" }}>
-          {row(entry && (entry.rating > 0 || entry.review) ? "Edit review or log" : "Review or log", onReview)}
+          {row(hasFeedback ? "Edit review or log" : "Review or log", onReview)}
           {row("Add to lists", onAddToLists)}
           {row(isFav ? "Remove from favorites" : "Add to favorites", () => {
             if (store.toggleFav(releaseId) === "full") onFavFull();

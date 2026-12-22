@@ -94,7 +94,6 @@ export function LogScreen(p: Props) {
   const queueDrag = useDragReorder({
     order: queue,
     rowAttr: "data-queue-row",
-    onPreview: store.reorderQueue,
     onCommit: store.reorderQueue,
     setDragging: g.setDragging,
   });
@@ -381,7 +380,7 @@ export function LogScreen(p: Props) {
         {/* ------------------------------------------------------------ queue */}
         {p.seg === "tolisten" && (
           <div style={{ paddingTop: 6 }}>
-            {queue.map((id) => {
+            {queueDrag.order.map((id) => {
               const a = rel(id);
               const sw = g.swipeProps(`q:${id}`, { commit: true, onCommit: () => store.removeFromQueue(id) });
               const isDrag = queueDrag.dragId === id;
