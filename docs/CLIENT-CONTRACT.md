@@ -13,7 +13,7 @@ For founder review before routes, schema or shared-client work. D35, D47, D48 an
 
 These rules hold for every caller. A client that skips the app and calls the Data API directly gets the same answers.
 
-1. **Functions are the only way to write.** `anon`, `authenticated` and `service_role` get no INSERT, UPDATE, DELETE or TRUNCATE on listens, ratings and reviews. Revoke explicitly, because the schema's default privileges hand out TRUNCATE. The owner can read their live rows. The write functions are SECURITY DEFINER with an empty search_path, executable by `authenticated` only, and they filter by auth.uid() themselves because RLS doesn't protect rows inside them.
+1. **Functions are the only way to write.** `anon`, `authenticated` and `service_role` get no INSERT, UPDATE, DELETE or TRUNCATE on listens, ratings, reviews, Undo state and, from the 05a-1 switch, the queue. Turn on RLS for every table. Revoke everything from PUBLIC and those three roles first, on tables and functions, because the schema's default privileges hand it out. Then grant the owner SELECT on their live rows, and `authenticated` EXECUTE on the public write functions only, never on their helpers. The write functions are SECURITY DEFINER with an empty search_path and filter by auth.uid() themselves, because RLS doesn't protect rows inside them.
 2. **A trigger checks every row change as a second layer.** The version must rise by exactly one. Owner, ID and creation time never change. A deleted row never comes back. A row is only really removed when its account is.
 3. **Every write names the account it was written under.** The function refuses it with `wrong_account` if that isn't auth.uid(). Tabs share one cookie, so a tab still showing the first account would otherwise write into the second. The value is a guard, never authorization.
 4. **One account's diary writes run one at a time.** Take a per-account transaction lock first. Then check the listen ID, then the versions, then write.
@@ -25,11 +25,19 @@ A version is a whole number that only goes up, including through clearing and de
 | Log a listen | Listen UUID, album, local date, optional stars for that listen only | The UUID was used before (see below) |
 | Log and Rate | The same, plus the rating version on screen | The rating version is old. Nothing is saved, not even the listen |
 | Edit or delete a listen | UUID, version on screen | The version is old |
+| Edit a listen and also set the rating | UUID, both versions on screen | Either version is old. Nothing is saved |
 | Set or clear the rating | Album, version on screen | The version is old |
-| Save or delete the review | Review UUID, version on screen | The version is old, or another live review exists |
-| Undo a log | Listen UUID and version, rating version from the save | The listen changed since |
+| Save or delete the review | Review UUID, album, review version on screen | The version is old, that review was deleted, or another live review exists |
+| Undo a log | Listen UUID | The listen was edited, or another listen was logged since |
+| Discard a draft | Listen UUID | Never deletes a saved listen (see below) |
+| Add to or remove from the queue | Album | Never. Doing it twice changes nothing |
+| Reorder the queue | Every album in order, queue version on screen | The version is old. A reorder can't add or remove an album |
 
-Reply with one of: `saved`, `already_saved`, `deleted`, `stale`, `wrong_account`. Include the current row and version, except for `wrong_account`. A UUID that belongs to someone else gets the same answer as an invalid one.
+The review version belongs to the owner and album, not to one review. Reads return it even when there is no live review. A review written after a deletion gets a new UUID and the next version, so a late edit or delete of the first can't touch the second.
+
+The client must supply the listen UUID. The function refuses a log without one, because the database couldn't recognize a retry.
+
+Reply with one of: `saved`, `already_saved`, `deleted`, `discarded`, `stale`, `too_late`, `not_open`, `wrong_account`. Include the current row and version, except for `wrong_account`. A UUID that belongs to someone else gets the same answer as an invalid one.
 
 A review is never part of a log. It has its own save, so a failed review can't lose a listen or the other way round.
 
@@ -51,7 +59,7 @@ A draft gets its listen UUID when it is opened and keeps it until it is saved or
 
 - Deleting a listen leaves a marker with its UUID, owner, version and deletion time. Erase the album, date, stars and any other content. The marker lasts as long as the account, because a manual retry has no time limit.
 - If the draft was edited after a try whose result is unknown, send it with the same UUID. If the first version turns out to be saved, show it beside the draft and offer an edit at the current version.
-- Discarding a draft whose result is unknown calls delete with its UUID, which leaves a marker even if nothing had arrived. A request still on its way is then refused. This needs a connection. Without one, keep the draft and say why.
+- Discarding a draft whose result is unknown is its own call. If the UUID was never used, it leaves a marker, and a request still on its way is then refused. If the listen was saved after all, nothing is deleted. Show the listen and offer to keep it, delete it at its current version, or Undo while that is possible. This needs a connection. Without one, keep the draft and say why.
 - A repeated rating, review, edit or delete is `stale` or already done, because its own first try raised the version. If the current row equals what was sent, show it as saved.
 - Two intentional listens have two UUIDs, even on the same day.
 
@@ -64,21 +72,23 @@ A draft gets its listen UUID when it is opened and keeps it until it is saved or
 
 ## Undo
 
-Undo runs in one transaction and follows the same rule: **its effects happen only when it turns the listen into a deleted marker.** A repeated Undo changes nothing.
+**The database remembers what Undo needs. The client sends only the listen UUID**, so an old or invented version can't be used to bring back a rating.
 
-- The save's reply holds what Undo needs: the listen version, the rating version it created, the previous rating, and the queue place if it cleared one. The client sends these back. The function checks the versions itself.
-- If the listen was edited since, refuse and show it.
-- If the rating version is still the one the save created, put the previous rating back as a new version, or clear it if there was none. If the rating changed since, keep it, delete only the listen and say so.
-- Put the album back in the queue near its old place, unless it is already there.
-- If the first reply was lost, the previous rating isn't known. Offer Delete instead of Undo.
+- Logging stores one small row per account: the listen, the rating row and version it created, the previous rating, and the queue place it cleared. The next log replaces it. Using Undo, or editing or deleting the listen, erases it. It is never readable through the API and isn't a receipt: it holds no request or reply.
+- Undo runs in one transaction and its effects happen only when it turns the listen into a deleted marker. A repeated Undo changes nothing.
+- If the rating is still the version the log created, put the previous rating back as a new version, or clear it if there was none. If it changed since, keep it, delete only the listen and say so.
+- Put the album back at its old place in the queue. If that album was added or removed by hand after the log, leave the queue alone.
+- After an edit or another log, reply `too_late` and offer Delete, which keeps the rating and the queue.
+- A lost reply doesn't matter. The app can still offer Undo after a reload while the row exists.
 
 ## Drafts, accounts and tabs
 
 - 1A drafts stay on this device and are never uploaded by themselves. Browser storage isn't encrypted, so say that someone using the same browser profile could read them.
-- Store each draft under the account ID and its own draft UUID. One tab holds a draft at a time. A second tab can read it and take it over explicitly, and the first tab then stops saving to it. Two tabs writing about one album have two drafts.
+- Store each draft under the account ID and its own draft UUID. One tab holds a draft at a time. Claiming it is one IndexedDB transaction that raises a claim number, and every save to the draft checks that number in the same transaction. So two tabs can't both win, and a tab that lost the draft can't write to it. A second tab can read it and take it over explicitly. Two tabs writing about one album have two drafts.
 - Key every cache and stored value by account ID. There is no shared "current user" key.
-- Each request remembers the account and sign-in session it started under. Drop its response if either has changed by the time it arrives. Read responses also name their account, and a mismatch is dropped.
-- Signing out or switching account in one tab tells the others. They stop requests, clear private screens and lock. A tab that missed the message is stopped by `wrong_account`.
+- Each request remembers the account and sign-in session it started under. When its response arrives, compare that with the browser's stored session, not with what this tab remembers, because the tab may have missed a sign-in elsewhere. Read responses also name their account. Drop the response on any mismatch.
+- Make the same comparison before showing private data when a tab comes back from the background, and before a Retry.
+- Signing out or switching account in one tab tells the others. They stop requests, clear private screens and lock. A tab that missed the message is stopped by the session comparison when it reads and by `wrong_account` when it writes.
 - Before signing out, list unsaved drafts by type. Offer Cancel, or Discard and sign out. Never publish or log a draft as a way out. After sign-out clear that account's cached data.
 - When a session expires, lock the drafts and keep them. Only the same account can open them again.
 - Mark private responses no-store. A service worker never caches them.
@@ -86,8 +96,8 @@ Undo runs in one transaction and follows the same rule: **its effects happen onl
 ## Queue
 
 - Logging a listen removes that album from the queue in the same transaction, every queued edition of it, whatever the listen's date. There is no setting. Rating or reviewing doesn't remove it. This is the exception to independent actions in D47.
-- Queue exact editions with the D47 conflict choices. Version the whole ordered queue, move its writes into functions and close direct writes when 05a-2 ships. Undo is a new guarded write.
-- **Known gap until then.** Queue writes still go straight to the table. A reorder from an out-of-date tab can put a logged album back in the queue. It can't touch listens, ratings or reviews.
+- **An out-of-date tab can't put a logged album back.** Adding and removing name one album. A reorder names the queue version and only changes the order. Today's app instead sends the whole queue on every add, so direct writes close when 05a-1 opens the new diary.
+- 05a-2 adds exact editions with the D47 conflict choices. In 05a-1 the queue holds albums, as today.
 
 ## Before friends beta
 

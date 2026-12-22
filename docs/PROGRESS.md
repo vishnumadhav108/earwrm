@@ -34,5 +34,6 @@ Include branch, owner/model, elapsed time if available, evidence, blockers, reco
 ## 2026-12-22 · Contracts for 1A and early repeat listens · docs/contracts-1a-recovery on 6dc6434
 
 - Founder choices recorded in D49: lighter 1A recovery, album-only repeat listens straight after the 03a data layer (05a-1), direct conversion of existing entries, and logging always clears the queue. Documentation and executable examples only. No migration, app code or publication.
-- Claude Code Opus 5.6 wrote it from `ebb5647`. A throwaway local database checked the locking, retry, deletion, version and account rules with synthetic rows. It did not cover Undo, review functions or merge undo, which are modeled in `tests/unit/catalog/save-contract.test.ts` and repeated on real SQL in 05a-1.
+- Claude Code Opus 5.6 wrote it from `ebb5647`. Codex GPT-6.3-Astra High reviewed it. Its nine blocking findings are fixed in one correction cycle. The main changes are conversion in one step at the switch instead of a live copy, Undo state kept in the database, guarded queue writes in 05a-1, and a discard that can't delete a saved listen.
+- A throwaway local database with synthetic rows and the API roles checked conversion, the switch, going back, retries, Undo, discards, reviews, queue writes, direct writes and account deletion. It is evidence for the rules, not a migration to copy. Merge undo, drafts and browser sessions are only modeled in `tests/unit/catalog/`.
 - Next: founder confirmation. 03 has not started.

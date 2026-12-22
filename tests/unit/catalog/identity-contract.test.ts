@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 // Reference model for the 03 gate only. All calls below run in one owner's scope.
+// The receipts here belong to the friends beta gate (D49). Until then a repeated log answers
+// "already_saved" whatever it contains. save-contract.test.ts models that.
 const placements = [
   ["single-a", "single", "studio"],
   ["album-a", "album", "studio"],

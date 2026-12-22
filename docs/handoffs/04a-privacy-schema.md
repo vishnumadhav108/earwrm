@@ -2,7 +2,7 @@
 
 **Branch:** feat/04a-privacy-schema
 
-**Depends on:** 03 and the privacy gate. Confirm revocation, object versus broadcast visibility, unlisted links, private recommendations and public aggregates. Ship pgTAP with the migration. Put the scale seed in its own PR.
+**Depends on:** 03, 05a-1 and the privacy gate. Confirm revocation, object versus broadcast visibility, unlisted links, private recommendations and public aggregates. Ship pgTAP with the migration. Put the scale seed in its own PR.
 
 **Read:** `docs/ARCHITECTURE.md` §4 (Identity and privacy) and §7, and DECISIONS D10 and D11. Also D35–46, the current release gates and CONVENTIONS. Use migration-only PRs before dependent app releases.
 

@@ -48,13 +48,13 @@ Resolve verified public aliases with 301 redirects. Preserve original IDs, prove
 |---|---|
 | Record not touched | Shows under its own album again |
 | Rating, review or date edited | Goes back to its own album with the newest text, stars or date |
-| Listen, rating or review deleted | Stays deleted |
+| Listen, rating or review deleted or cleared | Stays that way |
 | New record | Stays with the album that was kept, where it was made. The owner can move it |
-| Rating or review hidden because the other one was newer | Shows again under its own album, as it was |
+| Rating or review hidden because the other one was newer | Shows again under its own album, as it was. Not before: deleting or clearing the newer one while merged shows nothing, never the older one |
 | Visibility narrowed, or a block added | Stays narrowed. Undoing never widens access |
-| Queue rows collapsed into one | Both come back unless the owner removed or logged the album meanwhile. The current order is kept |
+| Queue rows collapsed into one | Both come back. Removing or logging the album while merged removes every row it stands for, so then neither does. The current order is kept |
 
-- An edit made during the merge goes to the row that was on screen, named by ID and version. A write that names a row which is no longer the current one is `stale`.
+- An edit made during the merge goes to the row that was on screen. Two albums can both have a rating at version 1, so from 05a-2 every rating and review write names the row's own UUID, its version and the number of merges and undos the screen was built from. If any of them is out of date, the write is `stale`.
 - Give the owner a list of what moved and what was edited or added in between. Never guess where a new record belongs.
 - Merge, undo, and merge again gives the same result as merging once. Two merges into one album undo separately, in either order.
 - 05a-1 contains no merges. This applies from 05a-2.

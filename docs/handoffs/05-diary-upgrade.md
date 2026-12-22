@@ -24,8 +24,8 @@ Today the `entries` table has a primary key of `(user_id, release_id)`, so each 
 ## 05a: Schema and data migration
 Continues from 05a-1, which has already created album listens, ratings and reviews and converted the old entries.
 
-1. Rename `releases` to `release_groups` and add the new columns, keeping a compatibility view during the migration. Add `recordings`, `release_group_tracks`, `artists`, `diary_entries`, `ratings` and `favorite_tracks` as described in ARCHITECTURE §4.
-2. Preserve every legacy entry and its provenance. Transfer actual logs with logged_on as listened_on, only existing ratings as ratings and authored reviews as independent reviews. Never manufacture dates or votes. Quarantine ambiguous history or competing texts without loss for explicit resolution. Keep queue, likes and favorites target-typed across albums and songs. Reruns must be safe.
+1. Rename `releases` to `release_groups` and add the new columns, keeping a compatibility view during the migration. Add `recordings`, `release_group_tracks`, `artists` and `favorite_tracks` as described in ARCHITECTURE §4. Extend the `diary_entries`, `ratings` and `reviews` tables from 05a-1 to songs and editions, and move them to the stable album UUID one to one.
+2. Don't convert `entries` again. 05a-1 did that. Move its records to the new keys with the same UUIDs, versions, dates and markers. Never manufacture dates or votes. Quarantine ambiguous or competing records without loss for explicit resolution. Keep queue, likes and favorites target-typed across albums and songs. Reruns must be safe.
    - **Rehearse it:** run the migration against a fixture shaped like the prototype's data. Include reviews, unrated listens, favorites, queue items, list items, and dates near midnight.
    - **Verify** by comparing each fixture user's *visible* history before and after (the diary rendered as JSON), not just the row counts.
 3. **How entries and the current rating interact.** These are product rules. Enforce them in SQL and test each one.
@@ -45,7 +45,7 @@ Continues from 05a-1, which has already created album listens, ratings and revie
    - Derive the repeat default from earlier surviving listens for the same owner and target, ordered by local date, server creation time and UUID. Recompute on backdating, deletion or import undo. Preserve explicit user annotations separately from computed counts.
    - Store the edition context on an entry when it's known (`release_mbid` nullable, plus `recording_mbid` for song logs that come from a tracklist).
 4. **`created_at` is set by the server and can never be edited.** A BEFORE INSERT trigger always sets it to `now()` and ignores any client value. UPDATE is revoked on that column. Both are tested. Backdating only changes `listened_on`. Badges (13) depend on this.
-4b. **Entry ids and retries (D35).** `diary_entries.id` may be supplied by the client as a UUID; the database generates one when it's absent. The log function is idempotent on that id: sending the same log twice creates one entry and returns it, and sending it again after a delete creates nothing. pgTAP proves it. Phones retry on bad networks.
+4b. **Entry ids and retries (D35).** The client must supply `diary_entries.id` as a UUID. The log function refuses a log without one, because a retry couldn't be recognized (D49). The log function is idempotent on that id: sending the same log twice creates one entry and returns it, and sending it again after a delete creates nothing. pgTAP proves it. Phones retry on bad networks.
 5. Tracklists: the enrichment job, or the existing release-detail fetch for now, writes `recordings` and `release_group_tracks` for the chosen edition. Persist placement ID, disc, position and recording independently (D47).
 6. RLS: diary entries follow `privacy.diary` through `can_view`. The owner always has full access.
 
