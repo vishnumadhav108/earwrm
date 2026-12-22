@@ -4,10 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useRouter } from "next/navigation";
 import { createClient } from "./supabase/client";
 import { PREVIEW_GUARD } from "./supabase/guard";
+import { localDate } from "./dates";
 import { demoData } from "./demo";
+import { withEntry, withQueued } from "./diary";
 import { DEFAULT_SETTINGS, type Entry, type ListRecord, type Release, type Settings } from "./types";
-
-const TODAY = () => new Date().toISOString().slice(0, 10);
 
 /** `position` is a plain ordinal, so any reordering renumbers from zero. */
 const queueRows = (userId: string, ids: string[]) =>
@@ -16,6 +16,17 @@ const queueRows = (userId: string, ids: string[]) =>
 const WRITE_FAILED = "That change didn't save. Check your connection and try again.";
 const RELEASE_FAILED =
   "Couldn't save that — the release details never reached the server. Check your connection and try again.";
+
+/** Postgres's code for a row that already exists. */
+const UNIQUE_VIOLATION = "23505";
+
+/** A write that failed, in words for the person using the app. */
+export type SaveFailure = {
+  title: string;
+  body: string;
+  /** Repeats only the step that failed. Absent when the person should redo the action. */
+  retry?: () => void;
+};
 
 type Profile = { username: string; displayName: string; joined: string };
 
@@ -35,11 +46,12 @@ type Actions = {
   /** True in demo mode: every change stays in memory and dies with the tab. */
   demo: boolean;
   /** Non-null while the last write failed; the UI surfaces it and clears it. */
-  error: string | null;
+  error: SaveFailure | null;
   clearError: () => void;
   /** Caches release metadata; resolves false if the row could not be written. */
   remember: (r: Release) => Promise<boolean>;
-  setEntry: (id: string, rating: number, review: string) => void;
+  /** Resolves true once the diary entry is saved, false if it wasn't (and `error` says why). */
+  setEntry: (id: string, rating: number, review: string) => Promise<boolean>;
   removeEntry: (id: string) => void;
   toggleListened: (id: string) => void;
   toggleLike: (id: string) => void;
@@ -96,6 +108,12 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
   );
   const userId = useRef<string | null>(null);
 
+  // What the server is known to hold, as opposed to what is optimistically on screen.
+  const savedReleases = useRef(new Set<string>());
+  const savedEntries = useRef(new Map<string, Entry>());
+  /** The last diary write per release, so the next one can wait for it. */
+  const entryWrites = useRef(new Map<string, Promise<boolean>>());
+
   const [d, setD] = useState<Data>(() =>
     demo
       ? demoData()
@@ -112,7 +130,7 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
         },
   );
 
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SaveFailure | null>(null);
 
   // Latest snapshot for event handlers, so a handler never reads stale state
   // through a closure when deciding what to write or what to roll back to.
@@ -152,6 +170,7 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
 
       const relMap: Record<string, Release> = {};
       for (const r of releases.data ?? []) {
+        savedReleases.current.add(r.id);
         relMap[r.id] = {
           id: r.id,
           title: r.title,
@@ -173,6 +192,14 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
         itemsByList.set(li.list_id, arr);
       }
 
+      const diary = (entries.data ?? []).map((e) => ({
+        releaseId: e.release_id,
+        rating: Number(e.rating),
+        review: e.review ?? "",
+        date: e.logged_on,
+      }));
+      savedEntries.current = new Map(diary.map((e) => [e.releaseId, e]));
+
       patch({
         ready: true,
         profile: {
@@ -183,12 +210,7 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
         // settings is jsonb (typed Json). The app only ever writes Settings-shaped objects into it.
         settings: { ...DEFAULT_SETTINGS, ...((profile.data?.settings as Partial<Settings> | null) ?? {}) },
         releases: relMap,
-        entries: (entries.data ?? []).map((e) => ({
-          releaseId: e.release_id,
-          rating: Number(e.rating),
-          review: e.review ?? "",
-          date: e.logged_on,
-        })),
+        entries: diary,
         queue: (queue.data ?? []).map((q) => q.release_id),
         lists: (lists.data ?? []).map((l) => ({
           id: l.id,
@@ -243,6 +265,7 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
             c2: r.c2,
           });
           if (error) throw error;
+          savedReleases.current.add(r.id);
           return true;
         } catch (err) {
           // A dropped connection rejects rather than returning { error }, which is
@@ -261,13 +284,21 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
     [supabase, patch, demo],
   );
 
-  /** Resolves once the release row is known to exist (or known to have failed). */
-  const ensureRelease = useCallback(async (id: string): Promise<boolean> => {
-    const inflight = pendingRelease.current.get(id);
-    if (inflight) return inflight;
-    // Present since hydration, so the row is already in the database.
-    return !!dRef.current.releases[id];
-  }, []);
+  /**
+   * Resolves once the release row is known to exist (or known to have failed). Being in
+   * `releases` proves nothing: metadata is shown there before its row is saved.
+   */
+  const ensureRelease = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (savedReleases.current.has(id)) return true;
+      const inflight = pendingRelease.current.get(id);
+      if (inflight) return inflight;
+      // An earlier attempt failed, so try it again before anything that depends on it.
+      const shown = dRef.current.releases[id];
+      return shown ? remember(shown) : false;
+    },
+    [remember],
+  );
 
   /** Persists an already-applied optimistic change; rolls it back on failure. */
   const persist = useCallback(
@@ -283,7 +314,7 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
         // Covers both a returned { error } and an outright rejection (offline).
         console.error(`earwrm: ${label} failed`, err);
         revert();
-        setError(WRITE_FAILED);
+        setError({ title: "Not saved", body: WRITE_FAILED });
         return false;
       }
     },
@@ -301,7 +332,7 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
       if (demo) return true;
       if (!(await ensureRelease(id))) {
         revert();
-        setError(RELEASE_FAILED);
+        setError({ title: "Not saved", body: RELEASE_FAILED });
         return false;
       }
       return persist(label, revert, run);
@@ -355,51 +386,122 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
     [supabase, patch, persist],
   );
 
-  const setEntry = useCallback(
-    (id: string, rating: number, review: string) => {
-      const prevEntries = dRef.current.entries;
-      const prevQueue = dRef.current.queue;
-      const old = prevEntries.find((e) => e.releaseId === id);
-      const entry: Entry = { releaseId: id, rating, review, date: old?.date ?? TODAY() };
-      const entries = [entry, ...prevEntries.filter((e) => e.releaseId !== id)].sort((a, b) =>
-        a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
-      );
-      const clears = dRef.current.settings.autoQueue && prevQueue.includes(id);
-
-      patch({ entries, queue: clears ? prevQueue.filter((q) => q !== id) : prevQueue });
-
-      void (async () => {
-        const revert = () => patch({ entries: prevEntries, queue: prevQueue });
-        const ok = await persistWithRelease(id, "log entry", revert, () =>
-          supabase.from("entries").upsert({ user_id: uid(), release_id: id, rating, review }),
-        );
-        if (ok && clears) {
-          await persist("queue clear", revert, () =>
-            supabase.from("queue").delete().eq("user_id", uid()).eq("release_id", id),
-          );
+  /**
+   * Takes a release the diary now holds out of the queue. The diary entry is already saved
+   * by then, so a failure puts back only the queue item and offers this step again.
+   */
+  const clearFromQueue = useCallback(
+    (id: string) => {
+      const attempt = async () => {
+        const at = dRef.current.queue.indexOf(id);
+        // Only an album that is in the diary leaves the queue this way.
+        if (at < 0 || !savedEntries.current.has(id)) return;
+        patch((s) => ({ queue: s.queue.filter((q) => q !== id) }));
+        if (demo) return;
+        try {
+          const { error } = await supabase.from("queue").delete().eq("user_id", uid()).eq("release_id", id);
+          if (error) throw error;
+        } catch (err) {
+          console.error("earwrm: queue clear failed", err);
+          patch((s) => ({ queue: withQueued(s.queue, id, at) }));
+          // The entry was deleted meanwhile, so there is nothing left to tidy up.
+          if (!savedEntries.current.has(id)) return;
+          const title = dRef.current.releases[id]?.title ?? "This release";
+          setError({
+            title: "Still in your queue",
+            body: `${title} is saved to your diary, but it couldn't be taken out of your queue.`,
+            retry: () => void attempt(),
+          });
         }
-      })();
+      };
+      void attempt();
     },
-    [supabase, patch, persist, persistWithRelease],
+    [supabase, patch, demo],
+  );
+
+  /**
+   * Runs diary writes for one release in the order they were made, so a slow earlier write
+   * can't land on top of a later one. `run` gets `showSaved`, which puts what the server last
+   * confirmed back on screen. It does nothing once a later write has been queued: that one is
+   * what's on screen now, and it settles the matter itself.
+   */
+  const inEntryOrder = useCallback(
+    (id: string, run: (showSaved: () => void) => Promise<boolean>): Promise<boolean> => {
+      const next: Promise<boolean> = (entryWrites.current.get(id) ?? Promise.resolve(true)).then(() =>
+        run(() => {
+          if (entryWrites.current.get(id) !== next) return;
+          const saved = savedEntries.current.get(id);
+          patch((s) => ({ entries: withEntry(s.entries, id, saved) }));
+        }),
+      );
+      entryWrites.current.set(id, next);
+      return next;
+    },
+    [patch],
+  );
+
+  const setEntry = useCallback(
+    (id: string, rating: number, review: string): Promise<boolean> => {
+      const old = dRef.current.entries.find((e) => e.releaseId === id);
+      const entry: Entry = { releaseId: id, rating, review, date: old?.date ?? localDate() };
+      patch((s) => ({ entries: withEntry(s.entries, id, entry) }));
+
+      return inEntryOrder(id, async (showSaved) => {
+        let date = entry.date;
+        // An edit never sends a date. The server's is the one to keep, even if this tab is stale.
+        const edit = async () => {
+          const res = await supabase
+            .from("entries")
+            .update({ rating, review })
+            .eq("user_id", uid())
+            .eq("release_id", id)
+            .select("logged_on")
+            .maybeSingle();
+          if (res.data) date = res.data.logged_on;
+          return res;
+        };
+        const ok = await persistWithRelease(id, "log entry", showSaved, async () => {
+          if (savedEntries.current.has(id)) {
+            const edited = await edit();
+            if (edited.error || edited.data) return edited;
+            // Deleted in another tab since this one loaded it, so it has to be created again.
+          }
+          const created = await supabase
+            .from("entries")
+            .insert({ user_id: uid(), release_id: id, rating, review, logged_on: date });
+          if (created.error?.code !== UNIQUE_VIOLATION) return created;
+          // Already there: an earlier save whose reply was lost, or another tab.
+          const edited = await edit();
+          return edited.error || edited.data ? edited : created;
+        });
+        if (!ok) return false;
+        savedEntries.current.set(id, { ...entry, date });
+        if (date !== entry.date) showSaved();
+        if (dRef.current.settings.autoQueue) clearFromQueue(id);
+        return true;
+      });
+    },
+    [supabase, patch, persistWithRelease, inEntryOrder, clearFromQueue],
   );
 
   const removeEntry = useCallback(
     (id: string) => {
-      const prev = dRef.current.entries;
-      patch({ entries: prev.filter((e) => e.releaseId !== id) });
-      void persist(
-        "delete entry",
-        () => patch({ entries: prev }),
-        () => supabase.from("entries").delete().eq("user_id", uid()).eq("release_id", id),
-      );
+      patch((s) => ({ entries: withEntry(s.entries, id, undefined) }));
+      void inEntryOrder(id, async (showSaved) => {
+        const ok = await persist("delete entry", showSaved, () =>
+          supabase.from("entries").delete().eq("user_id", uid()).eq("release_id", id),
+        );
+        if (ok) savedEntries.current.delete(id);
+        return ok;
+      });
     },
-    [supabase, patch, persist],
+    [supabase, patch, persist, inEntryOrder],
   );
 
   const toggleListened = useCallback(
     (id: string) => {
       if (dRef.current.entries.some((e) => e.releaseId === id)) removeEntry(id);
-      else setEntry(id, 0, "");
+      else void setEntry(id, 0, "");
     },
     [removeEntry, setEntry],
   );

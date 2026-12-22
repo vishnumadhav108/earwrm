@@ -1,4 +1,5 @@
 import { coverArtUrl, initialsOf, sleeveColors } from "./cover";
+import { localDate } from "./dates";
 import { DEFAULT_SETTINGS, type Entry, type ListRecord, type Release } from "./types";
 
 /**
@@ -72,7 +73,7 @@ const toRelease = (s: Seed): Release => ({
 const daysAgo = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
+  return localDate(d);
 };
 
 const ENTRIES: { id: string; ago: number; rating: number; review: string }[] = [
