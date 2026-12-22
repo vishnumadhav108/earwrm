@@ -201,10 +201,8 @@ export function AppShell() {
           initialReview={rateInit.review}
           editing={rateInit.editing}
           onBack={pop}
-          onSave={(rating, review) => {
-            store.setEntry(albumId, rating, review);
-            reset();
-          }}
+          onSave={(rating, review) => store.setEntry(albumId, rating, review)}
+          onSaved={reset}
           onAskDelete={() => setConfirmEntry(albumId)}
         />
       )}
@@ -450,24 +448,46 @@ export function AppShell() {
       )}
 
       {store.error && (
-        <Dialog title="Not saved" body={store.error} z={97}>
-          <button
-            onClick={store.clearError}
-            style={{
-              width: "100%",
-              height: 39,
-              marginTop: 20,
-              borderRadius: 5,
-              border: `1px solid ${C.w22}`,
-              background: "transparent",
-              fontWeight: 600,
-              fontSize: 14,
-              lineHeight: 1,
-              color: "#fff",
-            }}
-          >
-            OK
-          </button>
+        <Dialog title={store.error.title} body={store.error.body} z={97}>
+          <div style={{ display: "flex", gap: 9, marginTop: 20 }}>
+            <button
+              onClick={store.clearError}
+              style={{
+                flex: 1,
+                height: 39,
+                borderRadius: 5,
+                border: `1px solid ${C.w22}`,
+                background: "transparent",
+                fontWeight: 600,
+                fontSize: 14,
+                lineHeight: 1,
+                color: "#fff",
+              }}
+            >
+              {store.error.retry ? "Leave it" : "OK"}
+            </button>
+            {store.error.retry && (
+              <button
+                onClick={() => {
+                  const retry = store.error?.retry;
+                  store.clearError();
+                  retry?.();
+                }}
+                style={{
+                  flex: 1,
+                  height: 39,
+                  borderRadius: 5,
+                  background: C.accent,
+                  color: "#fff",
+                  fontWeight: 600,
+                  fontSize: 14,
+                  lineHeight: 1,
+                }}
+              >
+                Try again
+              </button>
+            )}
+          </div>
         </Dialog>
       )}
 

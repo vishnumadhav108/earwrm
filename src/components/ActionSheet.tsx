@@ -203,7 +203,7 @@ export function ActionSheet({
         <div style={{ marginTop: 18, display: "flex", flexDirection: "column", alignItems: "center", gap: 7 }}>
           <StarPicker
             value={entry?.rating ?? 0}
-            onChange={(v) => store.setEntry(releaseId, v, entry?.review ?? "")}
+            onChange={(v) => void store.setEntry(releaseId, v, entry?.review ?? "")}
             size={29}
             gap={3}
             halfStars={store.settings.halfStars}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { C, TOP } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { Cover, Overlay, StarPicker, TypeBadge } from "../ui";
@@ -13,6 +13,7 @@ export function RateScreen({
   editing,
   onBack,
   onSave,
+  onSaved,
   onAskDelete,
 }: {
   release: Release;
@@ -20,14 +21,34 @@ export function RateScreen({
   initialReview: string;
   editing: boolean;
   onBack: () => void;
-  onSave: (rating: number, review: string) => void;
+  /** Resolves true only once the entry is really saved. */
+  onSave: (rating: number, review: string) => Promise<boolean>;
+  onSaved: () => void;
   onAskDelete: () => void;
 }) {
   const { settings } = useStore();
   const [rating, setRating] = useState(initialRating);
   const [review, setReview] = useState(initialReview);
 
-  const save = () => onSave(rating, review.trim());
+  const [saving, setSaving] = useState(false);
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+
+  // Stays open until the result is known, so a failure leaves everything typed in place.
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    const saved = await onSave(rating, review.trim());
+    // Cancelled while saving: the person has moved on, so don't move them again.
+    if (!open.current) return;
+    setSaving(false);
+    if (saved) onSaved();
+  };
 
   return (
     <Overlay>
@@ -59,7 +80,8 @@ export function RateScreen({
           {editing ? "Edit log" : "New log"}
         </div>
         <button
-          onClick={save}
+          onClick={() => void save()}
+          disabled={saving}
           style={{
             flex: 1,
             height: 30,
@@ -67,11 +89,11 @@ export function RateScreen({
             fontWeight: 600,
             fontSize: 13.5,
             lineHeight: 1,
-            color: "#fff",
+            color: saving ? C.w40 : "#fff",
             textAlign: "right",
           }}
         >
-          Save
+          {saving ? "Saving…" : "Save"}
         </button>
       </div>
 
@@ -158,13 +180,15 @@ export function RateScreen({
           </button>
         ) : (
           <button
-            onClick={save}
+            onClick={() => void save()}
+            disabled={saving}
             style={{
               width: "100%",
               marginTop: 20,
               height: 41,
               borderRadius: 5,
               background: C.accent,
+              opacity: saving ? 0.5 : 1,
               color: "#fff",
               fontWeight: 600,
               fontSize: 13.5,
@@ -172,7 +196,7 @@ export function RateScreen({
               letterSpacing: ".02em",
             }}
           >
-            Add to diary
+            {saving ? "Saving…" : "Add to diary"}
           </button>
         )}
       </div>

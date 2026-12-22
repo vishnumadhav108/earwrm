@@ -6,6 +6,12 @@
 
 Part 2 of 4 of handoff 02, split on 2026-11-16 (audit proposal P-2, `docs/audits/AUDIT_2026-11-16.md`). The index is `docs/handoffs/02-bug-fixes.md`. Item numbers are the original ones, so earlier references still resolve.
 
+## Changed since this was written (2026-12-22, `fix/save-reliability`)
+A founder-approved repair ran ahead of this handoff. What is left here is unchanged.
+- **Item 7 is done.** `localDate()` in `src/lib/dates.ts`, sent as `logged_on` when an entry is created. Edits keep the original date. Tests: `tests/unit/lib/dates.test.ts` and `tests/e2e/save-reliability.spec.ts`. It uses the device's time zone until `profiles.timezone` exists.
+- **Item 1 is still open.** Diary writes for one release now run in order and roll back to the last confirmed entry, but dragging across the stars still sends one write per step.
+- **Item 8 is still open.** The Listened toggle still deletes without asking.
+
 ## Rules
 - Make database changes in a new migration (`supabase migration new review_fixes`).
 - Don't refactor beyond what a fix needs. Handoff 03 does the restructuring.

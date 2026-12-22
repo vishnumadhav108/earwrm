@@ -7,6 +7,13 @@
 
 Writing this handoff did not authorize running it. Start in plan mode and show the plan first.
 
+## Changed since this was written (2026-12-22, `fix/save-reliability`)
+A founder-approved repair ran ahead of this handoff. It does not start AUD-08: the browser still writes `releases` directly.
+- `ensureRelease` no longer trusts a release for being on screen. `savedReleases` holds the ids the server has confirmed. An id that isn't there waits for the write in flight, or tries `remember` once more, before any dependent write.
+- **In 08-i, task 4:** when the route succeeds, add the id to `savedReleases`, as the upsert does today. A failed `remember` still backs the dependent write out.
+- The rating screen stays open until the diary save is confirmed, so route latency is now visible as "Saving…". Include it in the before and after measurement.
+- `tests/e2e/save-reliability.spec.ts` fakes failures on `POST /rest/v1/releases`. Point those cases at the new route and keep every assertion.
+
 ## Canonical files
 - **Reads:** `src/lib/store.tsx` (`remember`, `ensureRelease`, `persistWithRelease`), `src/lib/musicbrainz.ts` (`toRelease`, `getRelease`, the caches), `src/lib/rateLimit.ts`, `src/app/api/account/route.ts` (the pattern for a route that needs the service role), `src/lib/supabase/admin.ts`, `src/lib/supabase/guard.ts`, `src/proxy.ts`, `supabase/migrations/20260831000000_baseline.sql` (policies on `releases`, lines 151–157; grants, lines 188–190), `tests/e2e/fixtures.ts`, `scripts/e2e-server.mjs`.
 - **Updates (08-i):** a new route handler under `src/app/api/`, `src/lib/musicbrainz.ts`, `src/lib/store.tsx` (`remember` only), unit tests, the e2e server and fixtures.
