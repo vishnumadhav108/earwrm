@@ -40,6 +40,7 @@ export function RateScreen({
   }, []);
 
   // Stays open until the result is known, so a failure leaves everything typed in place.
+  // Nothing can be changed meanwhile, because a change made now would not be in this save.
   const save = async () => {
     if (saving) return;
     setSaving(true);
@@ -130,7 +131,13 @@ export function RateScreen({
         </div>
 
         <div style={{ marginTop: 26 }}>
-          <StarPicker value={rating} onChange={setRating} size={31} gap={5} halfStars={settings.halfStars} />
+          <StarPicker
+            value={rating}
+            onChange={(v) => !saving && setRating(v)}
+            size={31}
+            gap={5}
+            halfStars={settings.halfStars}
+          />
         </div>
 
         <div style={{ width: "100%", marginTop: 28 }}>
@@ -142,6 +149,7 @@ export function RateScreen({
           </div>
           <textarea
             value={review}
+            readOnly={saving}
             onChange={(e) => setReview(e.target.value.slice(0, 240))}
             placeholder="One line on how it landed…"
             style={{
@@ -163,6 +171,7 @@ export function RateScreen({
         {editing ? (
           <button
             onClick={onAskDelete}
+            disabled={saving}
             style={{
               width: "100%",
               marginTop: 20,

@@ -394,7 +394,8 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
     (id: string) => {
       const attempt = async () => {
         const at = dRef.current.queue.indexOf(id);
-        if (at < 0) return;
+        // Only an album that is in the diary leaves the queue this way.
+        if (at < 0 || !savedEntries.current.has(id)) return;
         patch((s) => ({ queue: s.queue.filter((q) => q !== id) }));
         if (demo) return;
         try {
@@ -403,6 +404,8 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
         } catch (err) {
           console.error("earwrm: queue clear failed", err);
           patch((s) => ({ queue: withQueued(s.queue, id, at) }));
+          // The entry was deleted meanwhile, so there is nothing left to tidy up.
+          if (!savedEntries.current.has(id)) return;
           const title = dRef.current.releases[id]?.title ?? "This release";
           setError({
             title: "Still in your queue",
@@ -418,21 +421,21 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
 
   /**
    * Runs diary writes for one release in the order they were made, so a slow earlier write
-   * can't land on top of a later one.
+   * can't land on top of a later one. `run` gets `showSaved`, which puts what the server last
+   * confirmed back on screen. It does nothing once a later write has been queued: that one is
+   * what's on screen now, and it settles the matter itself.
    */
-  const inEntryOrder = useCallback((id: string, run: () => Promise<boolean>): Promise<boolean> => {
-    const next = (entryWrites.current.get(id) ?? Promise.resolve(true)).then(run);
-    entryWrites.current.set(id, next);
-    return next;
-  }, []);
-
-  /** Shows what the server last confirmed for a release, unless a later change is showing. */
-  const revertEntry = useCallback(
-    (id: string, shown: Entry | undefined) => {
-      const saved = savedEntries.current.get(id);
-      patch((s) =>
-        s.entries.find((e) => e.releaseId === id) === shown ? { entries: withEntry(s.entries, id, saved) } : {},
+  const inEntryOrder = useCallback(
+    (id: string, run: (showSaved: () => void) => Promise<boolean>): Promise<boolean> => {
+      const next: Promise<boolean> = (entryWrites.current.get(id) ?? Promise.resolve(true)).then(() =>
+        run(() => {
+          if (entryWrites.current.get(id) !== next) return;
+          const saved = savedEntries.current.get(id);
+          patch((s) => ({ entries: withEntry(s.entries, id, saved) }));
+        }),
       );
+      entryWrites.current.set(id, next);
+      return next;
     },
     [patch],
   );
@@ -443,66 +446,56 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
       const entry: Entry = { releaseId: id, rating, review, date: old?.date ?? localDate() };
       patch((s) => ({ entries: withEntry(s.entries, id, entry) }));
 
-      return inEntryOrder(id, async () => {
+      return inEntryOrder(id, async (showSaved) => {
         let date = entry.date;
-        const ok = await persistWithRelease(
-          id,
-          "log entry",
-          () => revertEntry(id, entry),
-          async () => {
-            const saved = savedEntries.current.get(id);
-            if (saved) {
-              date = saved.date;
-              return supabase
-                .from("entries")
-                .upsert({ user_id: uid(), release_id: id, rating, review, logged_on: date });
-            }
-            const created = await supabase.from("entries").insert({
-              user_id: uid(),
-              release_id: id,
-              rating,
-              review,
-              logged_on: date,
-            });
-            if (created.error?.code !== UNIQUE_VIOLATION) return created;
-            // The row is already there: an earlier save whose reply was lost, or another tab.
-            // That makes this an edit, which keeps the date it was first logged on.
-            const edited = await supabase
-              .from("entries")
-              .update({ rating, review })
-              .eq("user_id", uid())
-              .eq("release_id", id)
-              .select("logged_on")
-              .single();
-            if (edited.data) date = edited.data.logged_on;
-            return edited;
-          },
-        );
+        // An edit never sends a date. The server's is the one to keep, even if this tab is stale.
+        const edit = async () => {
+          const res = await supabase
+            .from("entries")
+            .update({ rating, review })
+            .eq("user_id", uid())
+            .eq("release_id", id)
+            .select("logged_on")
+            .maybeSingle();
+          if (res.data) date = res.data.logged_on;
+          return res;
+        };
+        const ok = await persistWithRelease(id, "log entry", showSaved, async () => {
+          if (savedEntries.current.has(id)) {
+            const edited = await edit();
+            if (edited.error || edited.data) return edited;
+            // Deleted in another tab since this one loaded it, so it has to be created again.
+          }
+          const created = await supabase
+            .from("entries")
+            .insert({ user_id: uid(), release_id: id, rating, review, logged_on: date });
+          if (created.error?.code !== UNIQUE_VIOLATION) return created;
+          // Already there: an earlier save whose reply was lost, or another tab.
+          const edited = await edit();
+          return edited.error || edited.data ? edited : created;
+        });
         if (!ok) return false;
-        const saved = { ...entry, date };
-        savedEntries.current.set(id, saved);
-        if (date !== entry.date) revertEntry(id, entry);
+        savedEntries.current.set(id, { ...entry, date });
+        if (date !== entry.date) showSaved();
         if (dRef.current.settings.autoQueue) clearFromQueue(id);
         return true;
       });
     },
-    [supabase, patch, persistWithRelease, inEntryOrder, revertEntry, clearFromQueue],
+    [supabase, patch, persistWithRelease, inEntryOrder, clearFromQueue],
   );
 
   const removeEntry = useCallback(
     (id: string) => {
       patch((s) => ({ entries: withEntry(s.entries, id, undefined) }));
-      void inEntryOrder(id, async () => {
-        const ok = await persist(
-          "delete entry",
-          () => revertEntry(id, undefined),
-          () => supabase.from("entries").delete().eq("user_id", uid()).eq("release_id", id),
+      void inEntryOrder(id, async (showSaved) => {
+        const ok = await persist("delete entry", showSaved, () =>
+          supabase.from("entries").delete().eq("user_id", uid()).eq("release_id", id),
         );
         if (ok) savedEntries.current.delete(id);
         return ok;
       });
     },
-    [supabase, patch, persist, inEntryOrder, revertEntry],
+    [supabase, patch, persist, inEntryOrder],
   );
 
   const toggleListened = useCallback(

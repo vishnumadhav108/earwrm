@@ -22,3 +22,11 @@ Include branch, owner/model, elapsed time if available, evidence, blockers, reco
 - Founder decision: Claude Code Opus 5.6 is now coordinator, lead implementer and integration owner. Codex GPT-6.3-Astra is second-in-command, independent engineer and cross-provider reviewer. Sonnet 5.6 takes focused work. Gemini Helium at low thinking replaces Haiku for very simple, repetitive tasks on public content. The two-implementer cap, approvals and gates are unchanged.
 - Updated the two role and model rules in CONVENTIONS. Codex GPT-6.3-Astra Medium reviewed the wording and its two findings are fixed. Documentation only. The 2026-12-18 results above still cover the unchanged test files.
 - Next: unchanged from the entry above. No publication or operation is authorized by the handover.
+
+## 2026-12-22 · Save reliability repair · fix/save-reliability on a07d28c
+
+- Founder-approved change to the run order. It ran ahead of AUD-08 and 02b, starts neither, and needs no migration. #50 merged at a07d28c with main CI, production health and skipped staging migrations verified.
+- Claude Code Opus 5.6 implemented. An album whose details were not saved is never logged, the rating screen stays open until the save is confirmed, a failed queue cleanup can be retried alone, and new entries use the local date. 02b item 7 is done. Notes are in the AUD-08 and 02b handoffs.
+- Codex GPT-6.3-Astra Medium reviewed the first version. Its five findings (interleaved deletes, edits during a save, stale-tab dates, a wrong cleanup message, a weak test) were reproduced or tightened in tests, then fixed in one correction cycle.
+- Still open: dragging across the stars sends one write per step (02b item 1), and the Listened toggle deletes without asking (02b item 8).
+- Next: publication approval for this branch. Production migrations, backup, F-5 and contract confirmation are unchanged.

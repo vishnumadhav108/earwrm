@@ -1,4 +1,4 @@
-import type { Page, Request, Route } from "@playwright/test";
+import type { Browser, Page, Request, Route } from "@playwright/test";
 import { RELEASES, expect, filledStars, rowWithTitle, searchAndPick, test } from "./fixtures";
 
 /**
@@ -27,6 +27,58 @@ async function start(page: Page) {
   await page.getByPlaceholder("••••••••").fill("e2e-local-only-password");
   await button(page, "Create account").click();
   await expect(button(page, "Log a release")).toBeVisible();
+}
+
+/** From a search to the open rating screen, for an album that isn't logged yet. */
+async function logAlbum(page: Page) {
+  await button(page, "Log a release").click();
+  await searchAndPick(page, TITLE);
+  await button(page, "Review or log").click();
+}
+
+/** From the diary to an album's action sheet. */
+async function openActions(page: Page) {
+  await page.getByRole("button", { name: new RegExp(TITLE) }).click();
+  await button(page, "Actions").click();
+}
+
+/** Moves the page to another time zone while it stays open, so "today" changes under it. */
+async function zoneControl(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  return (timezoneId: string) => cdp.send("Emulation.setTimezoneOverride", { timezoneId });
+}
+
+/** Holds the first `method` request to `name`, then fails it when the returned function is called. */
+async function holdThenFail(page: Page, method: string, name: string) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let used = false;
+  await page.route(`**/rest/v1/${name}**`, async (route) => {
+    if (used || route.request().method() !== method) return route.fallback();
+    used = true;
+    await held;
+    await route.fulfill({ status: 503, json: { message: "Fixture failure" } });
+  });
+  return release;
+}
+
+/** The signed-in account in a second tab, in UTC. */
+async function secondTab(page: Page, browser: Browser, baseURL: string | undefined) {
+  const context = await browser.newContext({
+    baseURL,
+    timezoneId: "UTC",
+    storageState: await page.context().storageState(),
+  });
+  await context.route("**/*", (route) =>
+    ["127.0.0.1", "localhost"].includes(new URL(route.request().url()).hostname)
+      ? route.fallback()
+      : route.abort("blockedbyclient"),
+  );
+  await context.route("**/api/mb/**", (route) => route.fulfill({ status: 503, json: {} }));
+  const other = await context.newPage();
+  await other.goto("/");
+  await expect(other.getByText(TITLE, { exact: true })).toBeVisible();
+  return other;
 }
 
 /** Counts writes the app attempts, by "METHOD table". */
@@ -82,8 +134,7 @@ async function queueAlbum(page: Page) {
 }
 
 async function rateFromQueue(page: Page) {
-  await page.getByRole("button", { name: new RegExp(TITLE) }).click();
-  await button(page, "Actions").click();
+  await openActions(page);
   await button(page, "Review or log").click();
   await fillRating(page);
 }
@@ -122,21 +173,17 @@ test("an album whose details never saved is not logged, and the typed review sur
 test("Save waits for album details still in flight, then keeps the review when they fail", async ({ page }) => {
   await start(page);
   const writes = countWrites(page);
-  let release = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/rest/v1/releases**", async (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    await held;
-    await route.fulfill({ status: 503, json: { message: "Fixture failure" } });
-  });
-  await button(page, "Log a release").click();
-  await searchAndPick(page, TITLE);
-  await button(page, "Review or log").click();
+  const release = await holdThenFail(page, "POST", "releases");
+  await logAlbum(page);
   await fillRating(page);
   await button(page, "Save").click();
 
   // The result isn't known yet, so the screen says so and can't be submitted twice.
   await expect(button(page, "Saving…").first()).toBeDisabled();
+  // Nor changed: an edit made now would be dropped when the screen closes.
+  await expect(page.locator("textarea")).not.toBeEditable();
+  const stars = (await page.locator("div[style*='touch-action: none']").first().boundingBox())!;
+  await page.mouse.click(stars.x + stars.width * 0.95, stars.y + stars.height / 2);
   await expect(page.locator("textarea")).toHaveValue(REVIEW);
   release();
   await expect(page.getByText("Not saved", { exact: true })).toBeVisible();
@@ -146,48 +193,51 @@ test("Save waits for album details still in flight, then keeps the review when t
 });
 
 test("a diary save whose reply is lost can be retried without a duplicate or a new date", async ({ page }) => {
+  const setZone = await zoneControl(page);
+  await setZone("UTC");
   await start(page);
-  await button(page, "Log a release").click();
-  await searchAndPick(page, TITLE);
-  await button(page, "Review or log").click();
+  await logAlbum(page);
   await fillRating(page);
   // The row is really written, but the app never hears back.
+  let written = 0;
   await page.route(
     "**/rest/v1/entries**",
     async (route) => {
-      await route.fetch();
+      written = (await route.fetch()).status();
       await route.abort("connectionreset");
     },
     { times: 1 },
   );
+  const firstDay = dateIn("UTC");
   await button(page, "Save").click();
   await expect(page.getByText("Not saved", { exact: true })).toBeVisible();
+  expect(written).toBe(201);
   await button(page, "OK").click();
   await expectInputKept(page);
 
+  // The retry happens on a different calendar day.
+  await setZone(OFF_UTC_ZONE);
   await page.locator("textarea").fill("Second attempt.");
   await button(page, "Save").click();
   await expect(page.locator("textarea")).toHaveCount(0);
   await expect(page.getByText("Not saved", { exact: true })).toHaveCount(0);
   const { entries } = await reloadRows(page);
   expect(entries).toHaveLength(1);
-  expect(entries[0]).toMatchObject({ rating: 3, review: "Second attempt." });
+  expect(entries[0]).toMatchObject({ rating: 3, review: "Second attempt.", logged_on: firstDay });
 });
 
 test("a failed edit keeps the typed text and leaves the saved entry alone", async ({ page }) => {
   await start(page);
-  await button(page, "Log a release").click();
-  await searchAndPick(page, TITLE);
-  await button(page, "Review or log").click();
+  await logAlbum(page);
   await fillRating(page);
   await button(page, "Save").click();
   await expect(page.locator("textarea")).toHaveCount(0);
 
-  await page.getByRole("button", { name: new RegExp(TITLE) }).click();
-  await button(page, "Actions").click();
+  await openActions(page);
   await button(page, "Edit review or log").click();
   await page.locator("textarea").fill("An edit that fails.");
   await failWrites(page, "POST", "entries");
+  await failWrites(page, "PATCH", "entries");
   await button(page, "Save").click();
   await expect(page.getByText("Not saved", { exact: true })).toBeVisible();
   await button(page, "OK").click();
@@ -247,14 +297,97 @@ test("declining the cleanup retry leaves the album in both places, before and af
   expect(queue).toEqual([{ release_id: RELEASES[0].id, position: 0 }]);
 });
 
+test("a delete that fails can't bring back an entry that a later delete removed", async ({ page }) => {
+  await start(page);
+  await logAlbum(page);
+  await fillRating(page);
+  await button(page, "Save").click();
+  await expect(page.locator("textarea")).toHaveCount(0);
+  await openActions(page);
+
+  const fail = await holdThenFail(page, "DELETE", "entries");
+  const listened = button(page, "LISTENED");
+  await listened.click(); // delete, still waiting
+  await listened.click(); // log again
+  await listened.click(); // delete again
+  const deleted = page.waitForResponse(
+    (r) => r.request().method() === "DELETE" && table(r) === "entries" && r.status() === 204,
+  );
+  fail();
+  await deleted;
+  await button(page, "OK").click();
+  await expect(button(page, "Review or log")).toBeVisible();
+  await expect(button(page, "Edit review or log")).toHaveCount(0);
+  expect((await reloadRows(page)).entries).toEqual([]);
+});
+
+test("a cleanup that fails after the entry was deleted doesn't claim it is in the diary", async ({ page }) => {
+  await start(page);
+  await queueAlbum(page);
+  const fail = await holdThenFail(page, "DELETE", "queue");
+  await rateFromQueue(page);
+  await button(page, "Save").click();
+  await expect(page.locator("textarea")).toHaveCount(0);
+  await openActions(page);
+  const deleted = response(page, "DELETE", "entries");
+  await button(page, "LISTENED").click();
+  expect((await deleted).ok()).toBe(true);
+  const failed = response(page, "DELETE", "queue");
+  fail();
+  await (await failed).finished();
+
+  await page.getByRole("button", { name: "Close" }).click({ position: { x: 5, y: 5 } });
+  await button(page, "Back").click();
+  await button(page, "Queue").click();
+  await expect(page.getByText(TITLE, { exact: true })).toBeVisible();
+  await expect(page.getByText(/saved to your diary/)).toHaveCount(0);
+  const { entries, queue } = await reloadRows(page);
+  expect(entries).toEqual([]);
+  expect(queue).toHaveLength(1);
+});
+
+test("an edit from a stale tab keeps the date of an entry logged again elsewhere", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const setZone = await zoneControl(page);
+  await setZone(OFF_UTC_ZONE);
+  await start(page);
+  await logAlbum(page);
+  await fillRating(page);
+  await button(page, "Save").click();
+  await expect(page.locator("textarea")).toHaveCount(0);
+  const stale = await secondTab(page, browser, baseURL);
+
+  // Deleted and logged again on another day, which the second tab doesn't know about.
+  await setZone("UTC");
+  await openActions(page);
+  const deleted = response(page, "DELETE", "entries");
+  await button(page, "LISTENED").click();
+  expect((await deleted).ok()).toBe(true);
+  const logged = response(page, "POST", "entries");
+  const newDay = dateIn("UTC");
+  await button(page, "LISTENED").click();
+  expect((await logged).ok()).toBe(true);
+
+  await openActions(stale);
+  await button(stale, "Edit review or log").click();
+  await stale.locator("textarea").fill("From the stale tab.");
+  await button(stale, "Save").click();
+  await expect(stale.locator("textarea")).toHaveCount(0);
+  const { entries } = await reloadRows(stale);
+  expect(entries).toHaveLength(1);
+  expect(entries[0]).toMatchObject({ review: "From the stale tab.", logged_on: newDay });
+  await stale.context().close();
+});
+
 test.describe("when the local date isn't the UTC date", () => {
   test.use({ timezoneId: OFF_UTC_ZONE });
 
   test("a new entry gets the local date, and an edit elsewhere keeps it", async ({ page, browser, baseURL }) => {
     await start(page);
-    await button(page, "Log a release").click();
-    await searchAndPick(page, TITLE);
-    await button(page, "Review or log").click();
+    await logAlbum(page);
     await fillRating(page);
     const expected = dateIn(OFF_UTC_ZONE);
     expect(expected).not.toBe(dateIn("UTC"));
@@ -265,21 +398,8 @@ test.describe("when the local date isn't the UTC date", () => {
     expect(created.entries[0].logged_on).toBe(expected);
 
     // The same account in a zone where today is a different day.
-    const context = await browser.newContext({
-      baseURL,
-      timezoneId: "UTC",
-      storageState: await page.context().storageState(),
-    });
-    await context.route("**/*", (route) =>
-      ["127.0.0.1", "localhost"].includes(new URL(route.request().url()).hostname)
-        ? route.fallback()
-        : route.abort("blockedbyclient"),
-    );
-    const other = await context.newPage();
-    await other.route("**/api/mb/**", (route) => route.fulfill({ status: 503, json: {} }));
-    await other.goto("/");
-    await other.getByRole("button", { name: new RegExp(TITLE) }).click();
-    await button(other, "Actions").click();
+    const other = await secondTab(page, browser, baseURL);
+    await openActions(other);
     await button(other, "Edit review or log").click();
     await other.locator("textarea").fill("Edited on another day.");
     await button(other, "Save").click();
@@ -287,6 +407,6 @@ test.describe("when the local date isn't the UTC date", () => {
     const edited = await reloadRows(other);
     expect(edited.entries).toHaveLength(1);
     expect(edited.entries[0]).toMatchObject({ review: "Edited on another day.", logged_on: expected });
-    await context.close();
+    await other.context().close();
   });
 });
