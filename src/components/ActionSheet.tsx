@@ -154,7 +154,7 @@ export function ActionSheet({
           {action(
             "LISTENED",
             !!entry,
-            () => (hasFeedback ? onAskDelete() : store.toggleListened(releaseId)),
+            () => store.toggleListened(releaseId) === "ask" && onAskDelete(),
             <svg
               width="27"
               height="27"

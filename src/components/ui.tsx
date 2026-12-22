@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { C } from "@/lib/theme";
 import type { Release } from "@/lib/types";
 
@@ -62,10 +62,10 @@ export function EmptyStars({ size, gap = 1.5 }: { size: number; gap?: number }) 
 /**
  * Drag-to-rate. Pointer x across the row maps to half-star steps; dragging back
  * past the left edge clears to zero, matching the prototype's rateFromEvent.
- */
-/**
+ *
  * The stars follow the pointer while it is down. `onChange` is called once, when it lifts,
- * and only if the rating is different. A drag the system interrupts changes nothing.
+ * and only if the rating is different. A drag the system interrupts changes nothing, and
+ * neither does a second finger.
  */
 export function StarPicker({
   value,
@@ -84,6 +84,14 @@ export function StarPicker({
 }) {
   /** The rating under the pointer, or null when it isn't down. */
   const [preview, setPreview] = useState<number | null>(null);
+  /** The pointer that is choosing. */
+  const pointer = useRef<number | null>(null);
+  const isMine = (e: React.PointerEvent) => pointer.current === e.pointerId;
+  const cancel = (e: React.PointerEvent) => {
+    if (!isMine(e)) return;
+    pointer.current = null;
+    setPreview(null);
+  };
 
   const at = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -96,21 +104,23 @@ export function StarPicker({
   return (
     <div
       onPointerDown={(e) => {
-        if (disabled) return;
+        if (disabled || pointer.current !== null) return;
+        pointer.current = e.pointerId;
         e.currentTarget.setPointerCapture?.(e.pointerId);
         setPreview(at(e));
       }}
-      onPointerMove={(e) => preview !== null && setPreview(at(e))}
+      onPointerMove={(e) => isMine(e) && setPreview(at(e))}
       onPointerUp={(e) => {
-        if (preview === null) return;
-        setPreview(null);
+        if (!isMine(e)) return;
+        cancel(e);
         const next = at(e);
         if (!disabled && next !== value) onChange(next);
       }}
-      onPointerCancel={() => setPreview(null)}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
       style={{ display: "flex", gap, padding: "4px 0", touchAction: "none", cursor: "pointer" }}
     >
-      {cells(preview ?? value).map((s, i) => (
+      {cells(disabled ? value : (preview ?? value)).map((s, i) => (
         <span
           key={i}
           style={{

@@ -6,7 +6,8 @@ import { createClient } from "./supabase/client";
 import { PREVIEW_GUARD } from "./supabase/guard";
 import { localDate } from "./dates";
 import { demoData } from "./demo";
-import { withEntry, withQueued } from "./diary";
+import { withEntry } from "./diary";
+import { itemWrites, type ItemWrites } from "./itemWrites";
 import { withOrder } from "./order";
 import { DEFAULT_SETTINGS, type Entry, type ListRecord, type Release, type Settings } from "./types";
 
@@ -20,6 +21,12 @@ const RELEASE_FAILED =
 
 /** Postgres's code for a row that already exists. */
 const UNIQUE_VIOLATION = "23505";
+
+const hasFeedback = (e: Entry | undefined) => !!e && (e.rating > 0 || !!e.review);
+const without = (id: string) => (ids: string[]) => ids.filter((x) => x !== id);
+
+/** For writes whose caller puts the screen right itself. */
+const noRevert = () => {};
 
 /** A write that failed, in words for the person using the app. */
 export type SaveFailure = {
@@ -54,7 +61,8 @@ type Actions = {
   /** Resolves true once the diary entry is saved, false if it wasn't (and `error` says why). */
   setEntry: (id: string, rating: number, review: string) => Promise<boolean>;
   removeEntry: (id: string) => void;
-  toggleListened: (id: string) => void;
+  /** Logs a release or removes a bare listen. Returns "ask" instead when that would delete stars or a review. */
+  toggleListened: (id: string) => "done" | "ask";
   toggleLike: (id: string) => void;
   toggleQueue: (id: string) => void;
   removeFromQueue: (id: string) => void;
@@ -341,84 +349,62 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
     [ensureRelease, persist, demo],
   );
 
-  /** Orders still being saved, by what they order. */
-  const reorders = useRef(new Map<string, { saved: string[]; last: Promise<void> }>());
+  /** The queue, the favorites and each list. Every change to their items goes through these. */
+  const collections = useRef(new Map<string, ItemWrites>());
 
-  /**
-   * Shows a new order at once and saves it after any earlier one, so the last drag is what
-   * sticks. When the latest save fails, the order last confirmed comes back. Only the order:
-   * whatever was added or removed meanwhile stays that way.
-   */
-  const saveOrder = useCallback(
-    (
-      what: string,
-      ids: string[],
-      current: () => string[],
-      show: (ids: string[]) => void,
-      write: (ids: string[]) => PromiseLike<{ error: unknown }>,
-    ) => {
-      const chain = reorders.current.get(what) ?? { saved: current(), last: Promise.resolve() };
-      reorders.current.set(what, chain);
-      show(ids);
-      const last: Promise<void> = chain.last.then(async () => {
-        const saved = await persist(
-          `${what} order`,
-          () => {
-            if (chain.last === last) show(withOrder(current(), chain.saved));
-          },
-          () => write(withOrder(current(), ids)),
-        );
-        if (saved) chain.saved = ids;
-        if (chain.last === last) reorders.current.delete(what);
-      });
-      chain.last = last;
+  /** `what` is "queue", "favs" or a list's id. */
+  const itemsOf = useCallback(
+    (what: string): ItemWrites => {
+      const known = collections.current.get(what);
+      if (known) return known;
+      const made =
+        what === "queue" || what === "favs"
+          ? itemWrites(dRef.current[what], (ids) => patch({ [what]: ids }))
+          : itemWrites(dRef.current.lists.find((l) => l.id === what)?.ids ?? [], (ids) =>
+              patch((s) => ({ lists: s.lists.map((l) => (l.id === what ? { ...l, ids } : l)) })),
+            );
+      collections.current.set(what, made);
+      return made;
     },
-    [persist],
+    [patch],
   );
 
   const removeFromQueue = useCallback(
     (id: string) => {
-      const prev = dRef.current.queue;
-      patch({ queue: prev.filter((q) => q !== id) });
-      void persist(
-        "queue remove",
-        () => patch({ queue: prev }),
-        () => supabase.from("queue").delete().eq("user_id", uid()).eq("release_id", id),
+      void itemsOf("queue").change(without(id), () =>
+        persist("queue remove", noRevert, () =>
+          supabase.from("queue").delete().eq("user_id", uid()).eq("release_id", id),
+        ),
       );
     },
-    [supabase, patch, persist],
+    [supabase, itemsOf, persist],
   );
 
   const toggleQueue = useCallback(
     (id: string) => {
-      const prev = dRef.current.queue;
-      if (prev.includes(id)) return removeFromQueue(id);
-      const next = [id, ...prev];
-      patch({ queue: next });
+      const queue = itemsOf("queue");
+      if (queue.now().includes(id)) return removeFromQueue(id);
       // New items go to the front, which renumbers the queue. This used to seed
       // `position` with -Date.now() to force new rows to sort first; that is well
       // past int4 range, so every add failed with "value out of range for type
       // integer" (22003). Writing real ordinals keeps the column honest.
-      void persistWithRelease(
-        id,
-        "queue add",
-        () => patch({ queue: prev }),
-        () => supabase.from("queue").upsert(queueRows(uid(), next)),
+      void queue.change(
+        (ids) => [id, ...without(id)(ids)],
+        (next) =>
+          persistWithRelease(id, "queue add", noRevert, () => supabase.from("queue").upsert(queueRows(uid(), next))),
       );
     },
-    [supabase, patch, removeFromQueue, persistWithRelease],
+    [supabase, itemsOf, removeFromQueue, persistWithRelease],
   );
 
   const reorderQueue = useCallback(
-    (ids: string[]) =>
-      saveOrder(
-        "queue",
-        ids,
-        () => dRef.current.queue,
-        (queue) => patch({ queue }),
-        (next) => supabase.from("queue").upsert(queueRows(uid(), next)),
-      ),
-    [supabase, patch, saveOrder],
+    (ids: string[]) => {
+      void itemsOf("queue").change(
+        (now) => withOrder(now, ids),
+        (next) => persist("queue order", noRevert, () => supabase.from("queue").upsert(queueRows(uid(), next))),
+      );
+    },
+    [supabase, itemsOf, persist],
   );
 
   /**
@@ -428,30 +414,32 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
   const clearFromQueue = useCallback(
     (id: string) => {
       const attempt = async () => {
-        const at = dRef.current.queue.indexOf(id);
+        const queue = itemsOf("queue");
         // Only an album that is in the diary leaves the queue this way.
-        if (at < 0 || !savedEntries.current.has(id)) return;
-        patch((s) => ({ queue: s.queue.filter((q) => q !== id) }));
-        if (demo) return;
-        try {
-          const { error } = await supabase.from("queue").delete().eq("user_id", uid()).eq("release_id", id);
-          if (error) throw error;
-        } catch (err) {
-          console.error("earwrm: queue clear failed", err);
-          patch((s) => ({ queue: withQueued(s.queue, id, at) }));
-          // The entry was deleted meanwhile, so there is nothing left to tidy up.
-          if (!savedEntries.current.has(id)) return;
-          const title = dRef.current.releases[id]?.title ?? "This release";
-          setError({
-            title: "Still in your queue",
-            body: `${title} is saved to your diary, but it couldn't be taken out of your queue.`,
-            retry: () => void attempt(),
-          });
-        }
+        if (!queue.now().includes(id) || !savedEntries.current.has(id)) return;
+        const cleared = await queue.change(without(id), async () => {
+          if (demo) return true;
+          try {
+            const { error } = await supabase.from("queue").delete().eq("user_id", uid()).eq("release_id", id);
+            if (error) throw error;
+            return true;
+          } catch (err) {
+            console.error("earwrm: queue clear failed", err);
+            return false;
+          }
+        });
+        // If the entry was deleted meanwhile, there is nothing left to tidy up.
+        if (cleared || !savedEntries.current.has(id)) return;
+        const title = dRef.current.releases[id]?.title ?? "This release";
+        setError({
+          title: "Still in your queue",
+          body: `${title} is saved to your diary, but it couldn't be taken out of your queue.`,
+          retry: () => void attempt(),
+        });
       };
       void attempt();
     },
-    [supabase, patch, demo],
+    [supabase, itemsOf, demo],
   );
 
   /**
@@ -533,12 +521,57 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
     [supabase, patch, persist, inEntryOrder],
   );
 
-  const toggleListened = useCallback(
+  /**
+   * Deletes an entry that has neither stars nor a review, without asking. The server checks
+   * that too: another tab may have added some since this one loaded.
+   */
+  const removeBareEntry = useCallback(
     (id: string) => {
-      if (dRef.current.entries.some((e) => e.releaseId === id)) removeEntry(id);
-      else void setEntry(id, 0, "");
+      patch((s) => ({ entries: withEntry(s.entries, id, undefined) }));
+      void inEntryOrder(id, async (showSaved) => {
+        let kept: Entry | undefined;
+        const ok = await persist("delete entry", showSaved, async () => {
+          const mine = { user_id: uid(), release_id: id };
+          const gone = await supabase
+            .from("entries")
+            .delete()
+            .match({ ...mine, rating: 0, review: "" })
+            .select("release_id");
+          if (gone.error || gone.data.length) return gone;
+          const left = await supabase.from("entries").select("rating, review, logged_on").match(mine).maybeSingle();
+          if (left.data)
+            kept = {
+              releaseId: id,
+              rating: Number(left.data.rating),
+              review: left.data.review,
+              date: left.data.logged_on,
+            };
+          return left;
+        });
+        if (!ok) return false;
+        if (!kept) {
+          savedEntries.current.delete(id);
+          return true;
+        }
+        savedEntries.current.set(id, kept);
+        showSaved();
+        setError({ title: "Entry kept", body: "It has stars or a review from another tab or device." });
+        return false;
+      });
     },
-    [removeEntry, setEntry],
+    [supabase, patch, persist, inEntryOrder],
+  );
+
+  const toggleListened = useCallback(
+    (id: string): "done" | "ask" => {
+      const shown = dRef.current.entries.find((e) => e.releaseId === id);
+      if (!shown) void setEntry(id, 0, "");
+      // Clearing the stars or review may still fail, so what is saved counts as well.
+      else if (hasFeedback(shown) || hasFeedback(savedEntries.current.get(id))) return "ask";
+      else removeBareEntry(id);
+      return "done";
+    },
+    [removeBareEntry, setEntry],
   );
 
   const toggleLike = useCallback(
@@ -559,32 +592,43 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
   const createList = useCallback(
     (name: string, seedId?: string | null) => {
       const id = crypto.randomUUID();
-      const prev = dRef.current.lists;
-      patch({ lists: [...prev, { id, name, desc: "", ids: seedId ? [seedId] : [] }] });
-      void (async () => {
-        const revert = () => patch({ lists: prev });
-        // Ordinal, appended to the end. This used to be Date.now() % 100000,
-        // which put new lists in an effectively random position.
-        const ok = await persist("create list", revert, () =>
-          supabase.from("lists").insert({ id, user_id: uid(), name, description: "", position: prev.length }),
+      const position = dRef.current.lists.length;
+      patch((s) => ({ lists: [...s.lists, { id, name, desc: "", ids: [] }] }));
+      // Ordinal, appended to the end. This used to be Date.now() % 100000,
+      // which put new lists in an effectively random position.
+      const made = persist(
+        "create list",
+        () => patch((s) => ({ lists: s.lists.filter((l) => l.id !== id) })),
+        () => supabase.from("lists").insert({ id, user_id: uid(), name, description: "", position }),
+      );
+      const items = itemWrites([], (ids) =>
+        patch((s) => ({ lists: s.lists.map((l) => (l.id === id ? { ...l, ids } : l)) })),
+      );
+      collections.current.set(id, items);
+      if (seedId)
+        void items.change(
+          () => [seedId],
+          async () =>
+            (await made) &&
+            persistWithRelease(seedId, "seed list", noRevert, () =>
+              supabase.from("list_items").insert({ list_id: id, release_id: seedId, position: 0 }),
+            ),
         );
-        if (ok && seedId) {
-          await persistWithRelease(seedId, "seed list", revert, () =>
-            supabase.from("list_items").insert({ list_id: id, release_id: seedId, position: 0 }),
-          );
-        }
-      })();
     },
     [supabase, patch, persist, persistWithRelease],
   );
 
   const updateList = useCallback(
     (listId: string, name: string, desc: string) => {
-      const prev = dRef.current.lists;
-      patch({ lists: prev.map((l) => (l.id === listId ? { ...l, name, desc } : l)) });
+      const prev = dRef.current.lists.find((l) => l.id === listId);
+      const rename = (to: { name: string; desc: string }) =>
+        patch((s) => ({
+          lists: s.lists.map((l) => (l.id === listId ? { ...l, name: to.name, desc: to.desc } : l)),
+        }));
+      rename({ name, desc });
       void persist(
         "update list",
-        () => patch({ lists: prev }),
+        () => prev && rename(prev),
         () => supabase.from("lists").update({ name, description: desc }).eq("id", listId),
       );
     },
@@ -593,95 +637,98 @@ export function StoreProvider({ children, demo = false }: { children: React.Reac
 
   const deleteList = useCallback(
     (listId: string) => {
-      const prev = dRef.current.lists;
-      patch({ lists: prev.filter((l) => l.id !== listId) });
+      const at = dRef.current.lists.findIndex((l) => l.id === listId);
+      const prev = dRef.current.lists[at];
+      patch((s) => ({ lists: s.lists.filter((l) => l.id !== listId) }));
       void persist(
         "delete list",
-        () => patch({ lists: prev }),
+        () =>
+          prev &&
+          patch((s) => ({
+            lists: [...s.lists.slice(0, at), { ...prev, ids: itemsOf(listId).now() }, ...s.lists.slice(at)],
+          })),
         () => supabase.from("lists").delete().eq("id", listId),
       );
     },
-    [supabase, patch, persist],
+    [supabase, patch, persist, itemsOf],
   );
 
   /** Returns false when the release is already in the list, so the caller can say so. */
   const addToList = useCallback(
     (listId: string, releaseId: string): boolean => {
-      const prev = dRef.current.lists;
-      const list = prev.find((l) => l.id === listId);
-      if (!list || list.ids.includes(releaseId)) return false;
-      patch({ lists: prev.map((l) => (l.id === listId ? { ...l, ids: [...l.ids, releaseId] } : l)) });
-      void persistWithRelease(
-        releaseId,
-        "list add",
-        () => patch({ lists: prev }),
-        () => supabase.from("list_items").insert({ list_id: listId, release_id: releaseId, position: list.ids.length }),
+      const list = itemsOf(listId);
+      if (!dRef.current.lists.some((l) => l.id === listId) || list.now().includes(releaseId)) return false;
+      void list.change(
+        (ids) => [...without(releaseId)(ids), releaseId],
+        (next) =>
+          persistWithRelease(releaseId, "list add", noRevert, () =>
+            supabase.from("list_items").insert({ list_id: listId, release_id: releaseId, position: next.length - 1 }),
+          ),
       );
       return true;
     },
-    [supabase, patch, persistWithRelease],
+    [supabase, itemsOf, persistWithRelease],
   );
 
   const removeFromList = useCallback(
     (listId: string, releaseId: string) => {
-      const prev = dRef.current.lists;
-      patch({ lists: prev.map((l) => (l.id === listId ? { ...l, ids: l.ids.filter((x) => x !== releaseId) } : l)) });
-      void persist(
-        "list remove",
-        () => patch({ lists: prev }),
-        () => supabase.from("list_items").delete().eq("list_id", listId).eq("release_id", releaseId),
+      void itemsOf(listId).change(without(releaseId), () =>
+        persist("list remove", noRevert, () =>
+          supabase.from("list_items").delete().eq("list_id", listId).eq("release_id", releaseId),
+        ),
       );
     },
-    [supabase, patch, persist],
+    [supabase, itemsOf, persist],
   );
 
   const reorderList = useCallback(
-    (listId: string, ids: string[]) =>
-      saveOrder(
-        `list ${listId}`,
-        ids,
-        () => dRef.current.lists.find((l) => l.id === listId)?.ids ?? [],
-        (next) => patch((s) => ({ lists: s.lists.map((l) => (l.id === listId ? { ...l, ids: next } : l)) })),
+    (listId: string, ids: string[]) => {
+      void itemsOf(listId).change(
+        (now) => withOrder(now, ids),
         (next) =>
-          supabase
-            .from("list_items")
-            .upsert(next.map((release_id, position) => ({ list_id: listId, release_id, position }))),
-      ),
-    [supabase, patch, saveOrder],
+          persist("list order", noRevert, () =>
+            supabase
+              .from("list_items")
+              .upsert(next.map((release_id, position) => ({ list_id: listId, release_id, position }))),
+          ),
+      );
+    },
+    [supabase, itemsOf, persist],
   );
 
   /** Profile favourites are capped at five, matching the prototype's dialog. */
   const toggleFav = useCallback(
     (id: string): "added" | "removed" | "full" => {
-      const prev = dRef.current.favs;
-      const has = prev.includes(id);
-      if (!has && prev.length >= 5) return "full";
-      const next = has ? prev.filter((x) => x !== id) : [...prev, id];
-      patch({ favs: next });
-      const revert = () => patch({ favs: prev });
-      void persistWithRelease(id, "favourite", revert, () =>
-        has
-          ? supabase.from("favorites").delete().eq("user_id", uid()).eq("release_id", id)
-          : supabase.from("favorites").upsert({ user_id: uid(), release_id: id, position: next.length - 1 }),
+      const favs = itemsOf("favs");
+      const has = favs.now().includes(id);
+      if (!has && favs.now().length >= 5) return "full";
+      void favs.change(
+        (ids) => (has ? without(id)(ids) : [...without(id)(ids), id]),
+        (next) =>
+          persistWithRelease(id, "favourite", noRevert, () =>
+            has
+              ? supabase.from("favorites").delete().eq("user_id", uid()).eq("release_id", id)
+              : supabase.from("favorites").upsert({ user_id: uid(), release_id: id, position: next.length - 1 }),
+          ),
       );
       return has ? "removed" : "added";
     },
-    [supabase, patch, persistWithRelease],
+    [supabase, itemsOf, persistWithRelease],
   );
 
   const reorderFavs = useCallback(
-    (ids: string[]) =>
-      saveOrder(
-        "favourites",
-        ids,
-        () => dRef.current.favs,
-        (favs) => patch({ favs }),
+    (ids: string[]) => {
+      void itemsOf("favs").change(
+        (now) => withOrder(now, ids),
         (next) =>
-          supabase
-            .from("favorites")
-            .upsert(next.map((release_id, position) => ({ user_id: uid(), release_id, position }))),
-      ),
-    [supabase, patch, saveOrder],
+          persist("favourites order", noRevert, () =>
+            supabase
+              .from("favorites")
+              .upsert(next.map((release_id, position) => ({ user_id: uid(), release_id, position }))),
+          ),
+      );
+    },
+    [supabase, itemsOf, persist],
   );
 
   const setSettings = useCallback(

@@ -310,10 +310,9 @@ test("a delete that fails can't bring back an entry that a later delete removed"
   await listened.click();
   await button(page, "Delete").click(); // still waiting
   await listened.click(); // log again
-  await listened.click(); // delete again
-  const deleted = page.waitForResponse(
-    (r) => r.request().method() === "DELETE" && table(r) === "entries" && r.status() === 204,
-  );
+  await listened.click(); // delete again: the stars are still on the server, so it asks again
+  await button(page, "Delete").click();
+  const deleted = page.waitForResponse((r) => r.request().method() === "DELETE" && table(r) === "entries" && r.ok());
   fail();
   await deleted;
   await button(page, "OK").click();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { withOrder } from "./order";
 
 const OPEN_AT = -48; // past this, the row latches open
@@ -138,7 +138,8 @@ export function useRowGestures(onHold?: (key: string) => void) {
  * Drag-to-reorder. The order is recomputed live from how many cell-lengths the
  * pointer has travelled, then committed once on release. Until then it is only
  * a preview: render the returned `order`, and nothing outside has changed. A drag
- * the system interrupts commits nothing. The queue and list-detail rows stack
+ * the system interrupts, or one whose screen goes away, commits nothing. Only the
+ * finger that started it counts. The queue and list-detail rows stack
  * vertically; the profile's favourites are a horizontal grid, so that one
  * measures along x instead.
  */
@@ -163,11 +164,16 @@ export function useDragReorder({
   const cell = useRef(66);
   const start0 = useRef(0);
   const latest = useRef<string[]>([]);
+  /** Ends the drag in progress without committing it. */
+  const abandon = useRef<(() => void) | null>(null);
+  useEffect(() => () => abandon.current?.(), []);
 
   const start = useCallback(
     (id: string) => (e: React.PointerEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      if (abandon.current) return;
+      const pointer = e.pointerId;
       const row = (e.currentTarget as HTMLElement).closest(`[${rowAttr}]`);
       const box = row?.getBoundingClientRect();
       cell.current = (axis === "x" ? box?.width : box?.height) ?? 66;
@@ -179,6 +185,7 @@ export function useDragReorder({
       setDragging?.(true);
 
       const move = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointer) return;
         const from = base.current.indexOf(id);
         const pos = axis === "x" ? ev.clientX : ev.clientY;
         const steps = Math.round((pos - start0.current) / cell.current);
@@ -190,15 +197,23 @@ export function useDragReorder({
           setPreview(next);
         }
       };
-      const end = (ev: PointerEvent) => {
+      const stop = () => {
+        abandon.current = null;
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", end);
         window.removeEventListener("pointercancel", end);
         setDragId(null);
         setPreview(null);
         setDragging?.(false);
+      };
+      const end = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointer) return;
+        stop();
+        // Its row is gone when another finger switched to a different tab.
+        if (!row?.isConnected) return;
         if (ev.type === "pointerup" && latest.current.join("|") !== base.current.join("|")) onCommit(latest.current);
       };
+      abandon.current = stop;
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", end);
       window.addEventListener("pointercancel", end);

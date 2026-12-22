@@ -8,9 +8,9 @@ Part 2 of 4 of handoff 02, split on 2026-11-16 (audit proposal P-2, `docs/audits
 
 ## Changed since this was written (2026-12-22, `fix/save-reliability` and `fix/diary-follow-ups`)
 Founder-approved repairs ran ahead of this handoff. Items 1, 7 and 8 are done. The rest is unchanged.
-- **Item 1 is done.** A drag previews inside the component and saves once, when the pointer lifts. If the save fails, the last order the server confirmed comes back. A drag the system interrupts saves nothing. Same for the stars. Tests: `tests/unit/lib/order.test.ts` and `tests/e2e/diary-follow-ups.spec.ts`.
+- **Item 1 is done.** A drag previews inside the component and saves once, when the pointer lifts. If the save fails, the last order the server confirmed comes back. A drag the system interrupts saves nothing. Same for the stars. All changes to the queue, favorites and one list now save in the order they were made (`src/lib/itemWrites.ts`), so a slow save can't bring back a removed album. Tests: `tests/unit/lib/order.test.ts`, `tests/unit/lib/item-writes.test.ts` and `tests/e2e/diary-follow-ups.spec.ts`.
 - **Item 7 is done.** `localDate()` in `src/lib/dates.ts`, sent as `logged_on` when an entry is created. Edits keep the original date. Tests: `tests/unit/lib/dates.test.ts` and `tests/e2e/save-reliability.spec.ts`. It uses the device's time zone until `profiles.timezone` exists.
-- **Item 8 is done.** The Listened button asks before it deletes an entry with stars or a review. A bare listen still toggles at once.
+- **Item 8 is done.** The Listened button asks before it deletes an entry with stars or a review. A bare listen still toggles at once, but the delete only goes through if the server also has no stars or review.
 - **Item 9 is still open.** Positions still come from the array length on add.
 - **The "Clear from queue on log" setting is gone.** Logging an album always takes it off the queue. The stored `autoQueue` value is ignored, so there is no migration. Until ratings and listens are separate, saving a rating or a review still counts as logging.
 
