@@ -30,3 +30,10 @@ Include branch, owner/model, elapsed time if available, evidence, blockers, reco
 - Codex GPT-6.3-Astra Medium reviewed the first version. Its five findings (interleaved deletes, edits during a save, stale-tab dates, a wrong cleanup message, a weak test) were reproduced or tightened in tests, then fixed in one correction cycle.
 - Still open: dragging across the stars sends one write per step (02b item 1), and the Listened toggle deletes without asking (02b item 8).
 - Next: publication approval for this branch. Production migrations, backup, F-5 and contract confirmation are unchanged.
+
+## 2026-12-22 · Diary follow-ups · fix/diary-follow-ups on 6dc6434
+
+- #51 merged at 6dc6434 with main CI, production health and skipped staging migrations verified.
+- Claude Code Opus 5.6 implemented the founder-approved follow-ups. Logging always clears the queue and the setting is gone. The Listened button asks before deleting stars or a review (02b item 8). A star drag or reorder drag saves once, on release, and a failure restores the last confirmed order (02b item 1). No migration or dependency.
+- Codex GPT-6.3-Astra Medium reviewed the first version. Its seven findings (a slow reorder reviving a removed album, Listened deleting feedback it could not see, stale membership after a drag, one failed change undoing another, second fingers, weak tests) were fixed in one correction cycle with regression tests.
+- Next: publication approval. The contracts update and the backup runbook are separate drafts.

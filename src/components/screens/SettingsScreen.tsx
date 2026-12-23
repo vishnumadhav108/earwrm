@@ -8,11 +8,6 @@ import type { Settings } from "@/lib/types";
 const PREFS: { key: keyof Settings; label: string; hint: string }[] = [
   { key: "privateDiary", label: "Private diary", hint: "Keep every log and review visible to you only." },
   { key: "halfStars", label: "Half-star ratings", hint: "Tap the left half of a star for .5 increments." },
-  {
-    key: "autoQueue",
-    label: "Clear from queue on log",
-    hint: "Logging an album removes it from the queue automatically.",
-  },
   { key: "recap", label: "Weekly recap", hint: "A Sunday summary of what you logged that week." },
 ];
 

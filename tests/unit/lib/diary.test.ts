@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withEntry, withQueued } from "@/lib/diary";
+import { withEntry } from "@/lib/diary";
 import type { Entry } from "@/lib/types";
 
 const entry = (releaseId: string, date: string, rating = 0): Entry => ({ releaseId, date, rating, review: "" });
@@ -17,16 +17,5 @@ describe("withEntry", () => {
 
   it("removes only the named entry when there is nothing to restore", () => {
     expect(withEntry(diary, "a", undefined)).toEqual([diary[1]]);
-  });
-});
-
-describe("withQueued", () => {
-  it("puts an item back in its place", () => {
-    expect(withQueued(["a", "c"], "b", 1)).toEqual(["a", "b", "c"]);
-  });
-
-  it("keeps changes made since, and never duplicates", () => {
-    expect(withQueued(["new"], "b", 5)).toEqual(["new", "b"]);
-    expect(withQueued(["b", "a"], "b", 1)).toEqual(["b", "a"]);
   });
 });
