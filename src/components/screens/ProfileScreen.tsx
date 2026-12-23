@@ -24,7 +24,6 @@ export function ProfileScreen({
   const favDrag = useDragReorder({
     order: favs,
     rowAttr: "data-fav",
-    onPreview: store.reorderFavs,
     onCommit: store.reorderFavs,
     axis: "x",
     gap: 7,
@@ -150,7 +149,7 @@ export function ProfileScreen({
             FAVORITES
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 7, marginTop: 12 }}>
-            {favs.map((id) => (
+            {favDrag.order.map((id) => (
               <button
                 key={id}
                 data-fav="1"

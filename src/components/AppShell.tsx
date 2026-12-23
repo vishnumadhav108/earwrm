@@ -282,6 +282,7 @@ export function AppShell() {
             setSheet(null);
             startRate(id);
           }}
+          onAskDelete={() => setConfirmEntry(sheet)}
           onAddToLists={() => {
             setPickId(sheet);
             setSheet(null);
@@ -319,8 +320,8 @@ export function AppShell() {
               onClick={() => {
                 store.removeEntry(confirmEntry);
                 setConfirmEntry(null);
-                setSheet(null);
-                reset();
+                // Asked from the action sheet, stay there: it shows the album as not logged.
+                if (!sheet) reset();
               }}
               style={{
                 flex: 1,

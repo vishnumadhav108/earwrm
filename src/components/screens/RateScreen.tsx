@@ -133,7 +133,8 @@ export function RateScreen({
         <div style={{ marginTop: 26 }}>
           <StarPicker
             value={rating}
-            onChange={(v) => !saving && setRating(v)}
+            onChange={setRating}
+            disabled={saving}
             size={31}
             gap={5}
             halfStars={settings.halfStars}

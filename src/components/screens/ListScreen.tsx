@@ -59,7 +59,6 @@ export function ListScreen({
   const drag = useDragReorder({
     order: list?.ids ?? [],
     rowAttr: "data-list-row",
-    onPreview: (ids) => store.reorderList(listId, ids),
     onCommit: (ids) => store.reorderList(listId, ids),
     setDragging: g.setDragging,
   });
@@ -107,7 +106,7 @@ export function ListScreen({
         >
           {list.ids.length}
         </div>
-        {list.ids.map((id) => {
+        {drag.order.map((id) => {
           const a = rel(id);
           const sw = g.swipeProps(`li:${id}`, { commit: true, onCommit: () => store.removeFromList(listId, id) });
           return (
