@@ -37,3 +37,10 @@ Include branch, owner/model, elapsed time if available, evidence, blockers, reco
 - Claude Code Opus 5.6 implemented the founder-approved follow-ups. Logging always clears the queue and the setting is gone. The Listened button asks before deleting stars or a review (02b item 8). A star drag or reorder drag saves once, on release, and a failure restores the last confirmed order (02b item 1). No migration or dependency.
 - Codex GPT-6.3-Astra Medium reviewed the first version. Its seven findings (a slow reorder reviving a removed album, Listened deleting feedback it could not see, stale membership after a drag, one failed change undoing another, second fingers, weak tests) were fixed in one correction cycle with regression tests.
 - Next: publication approval. The contracts update and the backup runbook are separate drafts.
+
+## 2026-12-22 · Contracts for 1A and early repeat listens · docs/contracts-1a-recovery on 6dc6434
+
+- Founder choices recorded in D49: lighter 1A recovery, album-only repeat listens straight after the 03a data layer (05a-1), direct conversion of existing entries, and logging always clears the queue. Documentation and executable examples only. No migration, app code or publication.
+- Claude Code Opus 5.6 wrote it from `ebb5647`. Codex GPT-6.3-Astra High reviewed it. Its nine blocking findings are fixed in one correction cycle. The main changes are conversion in one step at the switch instead of a live copy, Undo state kept in the database, guarded queue writes in 05a-1, and a discard that can't delete a saved listen.
+- A throwaway local database with synthetic rows and the API roles checked conversion, the switch, going back, retries, Undo, discards, reviews, queue writes, direct writes and account deletion. It is evidence for the rules, not a migration to copy. Merge undo, drafts and browser sessions are only modeled in `tests/unit/catalog/`.
+- Next: founder confirmation. 03 has not started.

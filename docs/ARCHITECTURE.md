@@ -59,7 +59,7 @@ Prove the shared typed core after D35 approval. Keep platform adapters separate 
 
 **4a. Identities** (full rules in `docs/IDENTITIES.md`, handoff 03)
 - D47: stable album ID mapped to a release group. Edition = release. Song = recording MBID. Use external IDs for lookup and redirects, never as the only identity of a placement.
-- Listens and reviews have distinct permanent UUIDs. Preserve legacy links with visibility-checked aliases. Exact route design awaits 03.
+- Listens and reviews have distinct permanent UUIDs. No public entry or review page has existed, so there are no old links to support (D49). Exact route design awaits 03.
 - Users are UUIDs. Usernames can change, and old ones redirect.
 - `mbid_redirects` handles MusicBrainz merges.
 
@@ -71,6 +71,7 @@ Prove the shared typed core after D35 approval. Keep platform adapters separate 
 
 **Diary and ratings (05)**
 - D47 conceptual boundaries for review. Keep target identity separate from edition context. Rehearse collisions before constraints. Preserve legacy values, provenance and redirects, including unresolved variants.
+- Listens, ratings and reviews are written only by versioned functions (CLIENT-CONTRACT). A deleted listen leaves a content-free marker. Album listens ship first in 05a-1.
 - Diary events carry a retry-safe UUID, owner, album or recording, optional exact edition and placement, local listened_on, optional historical star snapshot, derived repeat marker, optional annotation, tags, source, server creation, update and deletion metadata. Never derive current ratings or reviews from event order.
 - `ratings(user_id, target_type, target_id, rating, updated_at)`: your current rating, primary key on the first three columns. The rules for how it interacts with entries are in handoff 05. Public aggregates count only public current ratings (D19).
 - `interaction_events(user_id, kind, target, surface, rec_id, model_version, visibility_at_write, created_at)`: from 05 after notice and eligibility approval. Open starts at 11. `rec_decisions(decision_id, user_id, slot, eligible_candidates, chosen, probability, conditional_probs, policy_version, decided_at)` and `rec_impressions(impression_id, decision_id, user_id, target, shelf, position, surface, model_version, policy, propensity, shown_at)`: impressions at 11, decisions at 12a

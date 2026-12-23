@@ -2,7 +2,7 @@
 
 **Branch:** feat/04a-privacy-schema
 
-**Depends on:** 03 and the privacy gate. Confirm revocation, object versus broadcast visibility, unlisted links, private recommendations and public aggregates. Ship pgTAP with the migration. Put the scale seed in its own PR.
+**Depends on:** 03, 05a-1 and the privacy gate. Confirm revocation, object versus broadcast visibility, unlisted links, private recommendations and public aggregates. Ship pgTAP with the migration. Put the scale seed in its own PR.
 
 **Read:** `docs/ARCHITECTURE.md` §4 (Identity and privacy) and §7, and DECISIONS D10 and D11. Also D35–46, the current release gates and CONVENTIONS. Use migration-only PRs before dependent app releases.
 
@@ -28,6 +28,7 @@
      - anon and authenticated can read a profile when `can_view(..., privacy.profile)`
      - entries and reviews follow `privacy.diary`, each list and its items follow that list's own `visibility` (new lists start from `privacy.lists_default`), favorites follow `privacy.profile`
      - the owner always has full access
+   - **05a-1 ships first (D49).** Its listens, ratings and reviews are owner-only and have no visibility yet. Add them to these policies. Every row that exists when this migration runs starts private.
    - Grant anon `select` *only* on the tables that need it, with policies limiting it to public rows.
    - **Scale seed:** create `supabase/seed/` with a script that loads 10k users and 1M diary entries into the local stack with one documented command, and use it for the benchmarks here and in 06a and 10a. (Added 2026-11-16, audit A-016.)
    - **Existing users:** every profile with `settings.privateDiary = true` gets `privacy.diary = 'private'` (D32). pgTAP: such a user's review is invisible to anon and to a stranger after the migration. (Added 2026-11-16, audit Q-05, A-006.)
